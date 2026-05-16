@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SNISAN · Consulta IA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.8.0/Recharts.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  background: #0b0f14; color: #e6edf3;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* Header */
+.header {
+  border-bottom: 1px solid #1e2733; padding: 10px 20px;
+  display: flex; align-items: center; gap: 10px;
+  background: #131920; flex-shrink: 0;
+}
+.logo-box {
+  width: 28px; height: 28px; border-radius: 7px; background: #1a4a27;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 13px; color: #3fb950;
+}
+.header-title { font-weight: 700; font-size: 12px; letter-spacing: 1px; }
+.header-sub { color: #6e7f8f; font-size: 9px; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #3fb950;
+  box-shadow: 0 0 6px #3fb950; margin-left: auto;
+}
+.status-label { color: #6e7f8f; font-size: 9px; }
+
+/* Main split */
+.main { flex: 1; display: flex; overflow: hidden; }
+
+/* Chat panel */
+.chat-panel {
+  width: 42%; border-right: 1px solid #1e2733;
+  display: flex; flex-direction: column; flex-shrink: 0;
+}
+.messages {
+  flex: 1; overflow-y: auto; padding: 16px 16px 0;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.msg { display: flex; gap: 8px; align-items: flex-start; }
+.msg.user { flex-direction: row-reverse; }
+.avatar {
+  width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+}
+.avatar.ai { background: #1a4a27; color: #3fb950; }
+.avatar.user { background: #1a2332; color: #6e7f8f; }
+.bubble {
+  max-width: 90%; padding: 10px 13px; font-size: 12px; line-height: 1.65;
+}
+.bubble.ai {
+  background: #131920; border: 1px solid #1a4a2744;
+  border-radius: 3px 10px 10px 10px;
+}
+.bubble.user {
+  background: #1a2332; border: 1px solid #1e2733;
+  border-radius: 10px 3px 10px 10px;
+}
+.bubble strong { color: #3fb950; }
+.ref-link {
+  display: block; margin: 5px 0; padding: 6px 10px;
+  background: #1e3a4a; border-left: 2px solid #3fb950;
+  border-radius: 0 6px 6px 0; cursor: pointer;
+  font-size: 11px; color: #e6edf3; transition: background 0.15s;
+}
+.ref-link:hover { background: #1e4a5a; }
+
+/* Suggestions */
+.suggestions {
+  padding: 12px 14px 0; display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+}
+.sug-btn {
+  background: transparent; border: 1px solid #1e2733; border-radius: 16px;
+  color: #6e7f8f; padding: 4px 11px; font-size: 10px; cursor: pointer;
+  font-family: inherit; transition: all 0.15s;
+}
+.sug-btn:hover { border-color: #3fb950; color: #3fb950; }
+
+/* Input */
+.input-area { padding: 12px; border-top: 1px solid #1e2733; flex-shrink: 0; }
+.input-row {
+  display: flex; gap: 7px; background: #131920; border: 1px solid #1e2733;
+  border-radius: 9px; padding: 5px 5px 5px 12px;
+}
+.input-row input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: #e6edf3; font-size: 11px; font-family: inherit;
+}
+.send-btn {
+  background: #1a4a27; border: none; border-radius: 6px; padding: 6px 12px;
+  color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700;
+  font-family: inherit; transition: all 0.15s;
+}
+.send-btn:disabled { background: #1a2332; color: #6e7f8f; cursor: default; }
+.input-footer { color: #6e7f8f; font-size: 9px; text-align: center; margin-top: 6px; }
+
+/* Dots loader */
+.dots { display: flex; gap: 4px; padding: 10px 13px; }
+.dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #3fb950;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Viz panel */
+.viz-panel {
+  flex: 1; overflow-y: auto; padding: 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.viz-empty {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: #6e7f8f; gap: 10px; text-align: center;
+}
+.viz-empty .icon { font-size: 32px; opacity: 0.3; }
+.viz-empty p { font-size: 11px; max-width: 200px; line-height: 1.6; }
+
+/* Viz cards */
+.viz-card {
+  background: #131920; border: 1px solid #1e2733;
+  border-radius: 11px; padding: 14px; cursor: pointer; transition: all 0.2s;
+}
+.viz-card:hover { border-color: #3fb950aa; }
+.viz-card.focused { background: #1e3a4a; border-color: #3fb95066; }
+.viz-label {
+  color: #6e7f8f; font-size: 9px; text-transform: uppercase;
+  letter-spacing: 2px; margin-bottom: 10px;
+}
+
+/* KPI grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 7px; }
+.kpi-item {
+  background: #0b0f14; border: 1px solid #1e2733;
+  border-radius: 7px; padding: 10px;
+}
+.kpi-lbl { color: #6e7f8f; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+.kpi-val { font-size: 20px; font-weight: 800; font-family: monospace; margin-bottom: 2px; }
+.kpi-sub { color: #6e7f8f; font-size: 10px; }
+
+/* Map */
+.map-wrap { display: flex; gap: 10px; }
+.map-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.map-hover {
+  background: #0b0f14; border: 1px solid #1e2733;
+  border-radius: 7px; padding: 10px; margin-bottom: 8px;
+}
+.map-hover-name { font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+.map-hover-val { font-size: 24px; font-weight: 800; font-family: monospace; }
+.map-hover-sub { color: #6e7f8f; font-size: 10px; }
+.legend { display: flex; flex-direction: column; gap: 4px; }
+.legend-row { display: flex; align-items: center; gap: 6px; font-size: 10px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.data-table th {
+  color: #6e7f8f; text-align: left; padding: 4px 8px;
+  border-bottom: 1px solid #1e2733; font-size: 9px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.data-table td { padding: 6px 8px; border-bottom: 1px solid #1e273318; }
+.data-table tr:nth-child(even) { background: #ffffff05; }
+.data-table td:first-child { color: #e6edf3; }
+.data-table td:not(:first-child) { color: #3fb950; }
+
+/* Simple bar chart */
+.bar-chart { display: flex; flex-direction: column; gap: 5px; }
+.bar-row { display: flex; align-items: center; gap: 8px; font-size: 10px; }
+.bar-label { width: 80px; text-align: right; color: #6e7f8f; flex-shrink: 0; font-size: 9px; }
+.bar-track { flex: 1; height: 14px; background: #1a2332; border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.bar-val { width: 38px; color: #3fb950; font-family: monospace; font-size: 10px; }
+
+/* Line chart simple */
+.line-svg { width: 100%; height: 130px; }
+
+/* Stacked bar */
+.stacked-chart { display: flex; flex-direction: column; gap: 6px; }
+.stacked-row { display: flex; align-items: center; gap: 8px; }
+.stacked-label { width: 90px; text-align: right; color: #6e7f8f; font-size: 9px; flex-shrink: 0; }
+.stacked-bars { flex: 1; display: flex; height: 16px; border-radius: 3px; overflow: hidden; }
+.stacked-sev { background: #f85149; }
+.stacked-mod { background: #d29922; }
+.stacked-totval { width: 32px; color: #6e7f8f; font-size: 9px; font-family: monospace; }
+
+@keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #1e2733; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-box">S</div>
+  <div>
+    <div class="header-title">SNISAN · Consulta IA</div>
+    <div class="header-sub">Sistema Nacional de Segurança Alimentar e Nutricional · Moçambique</div>
+  </div>
+  <div class="status-dot"></div>
+  <span class="status-label" style="margin-left:5px">En línea</span>
+</div>
+
+<div class="main">
+  <!-- Chat -->
+  <div class="chat-panel">
+    <div class="messages" id="messages"></div>
+    <div class="suggestions" id="suggestions">
+      <button class="sug-btn" onclick="send('¿Cuál es la evolución del stunting?')">¿Cuál es la evolución del stunting?</button>
+      <button class="sug-btn" onclick="send('Comparativa por provincias')">Comparativa por provincias</button>
+      <button class="sug-btn" onclick="send('Inseguridad alimentaria norte')">Inseguridad alimentaria norte</button>
+      <button class="sug-btn" onclick="send('Deficiencias de micronutrientes')">Deficiencias de micronutrientes</button>
+    </div>
+    <div class="input-area">
+      <div class="input-row">
+        <input id="input" placeholder="Pregunta sobre nutrición, provincias, tendencias..."
+          onkeydown="if(event.key==='Enter') send()"/>
+        <button class="send-btn" id="sendBtn" onclick="send()">→</button>
+      </div>
+      <div class="input-footer">ENSAN 2022 · IOF 2019 · DHS 2015 · SETSAN Moçambique</div>
+    </div>
+  </div>
+
+  <!-- Viz -->
+  <div class="viz-panel" id="vizPanel">
+    <div class="viz-empty" id="vizEmpty">
+      <div class="icon">📊</div>
+      <p>Las visualizaciones aparecerán aquí cuando hagas una consulta</p>
+      <p style="font-size:9px;opacity:0.5;margin-top:4px">Los textos 🔗 en el chat enlazan con gráficos específicos</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────
+const STUNTING_YEAR = [
+  {y:2008,v:47.3},{y:2011,v:43.1},{y:2015,v:38.7},{y:2019,v:36.4},{y:2022,v:32.9}
+];
+const STUNTING_PROV = [
+  {n:"Zambézia",v:44.8},{n:"Cabo Delgado",v:43.6},{n:"Nampula",v:41.2},
+  {n:"Tete",v:38.1},{n:"Niassa",v:37.9},{n:"Sofala",v:33.2},
+  {n:"Manica",v:31.7},{n:"Inhambane",v:29.4},{n:"Gaza",v:27.8},
+  {n:"Maputo P.",v:22.1},{n:"Maputo City",v:16.3}
+];
+const FOOD_INSEC = [
+  {p:"Cabo Delgado",s:28.4,m:41.2},{p:"Nampula",s:22.1,m:38.7},
+  {p:"Zambézia",s:19.8,m:35.4},{p:"Niassa",s:17.2,m:31.8},
+  {p:"Tete",s:14.6,m:28.3},{p:"Sofala",s:12.3,m:24.7}
+];
+const MICROS = [
+  {i:"Anemia <5a",v:64.2},{i:"Zinc defic.",v:52.7},
+  {i:"Vit A defic.",v:38.1},{i:"Yodo defic.",v:29.3}
+];
+const MAP_DATA = {
+  niassa:{n:"Niassa",v:37.9},cabo:{n:"Cabo Delgado",v:43.6},
+  nampula:{n:"Nampula",v:41.2},zambezia:{n:"Zambézia",v:44.8},
+  tete:{n:"Tete",v:38.1},manica:{n:"Manica",v:31.7},
+  sofala:{n:"Sofala",v:33.2},inhambane:{n:"Inhambane",v:29.4},
+  gaza:{n:"Gaza",v:27.8},maputo_p:{n:"Maputo P.",v:22.1},
+  maputo_c:{n:"Maputo C.",v:16.3}
+};
+
+function chorColor(v) {
+  if(v>42) return "#f85149";
+  if(v>36) return "#d29922";
+  if(v>28) return "#3fb950";
+  return "#58a6ff";
+}
+
+// ── Render helpers ───────────────────────────────────────────────
+function renderKPI(cards) {
+  return `<div class="kpi-grid">${cards.map(c=>`
+    <div class="kpi-item">
+      <div class="kpi-lbl">${c.l}</div>
+      <div class="kpi-val" style="color:${c.c}">${c.v}</div>
+      <div class="kpi-sub">${c.s}</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderLine(data, label) {
+  const W=320, H=100, pad=30;
+  const vals = data.map(d=>d.v);
+  const minV = Math.min(...vals)-2, maxV = Math.max(...vals)+2;
+  const xs = data.map((_,i)=> pad + i*(W-2*pad)/(data.length-1));
+  const ys = vals.map(v=> H-pad - (v-minV)/(maxV-minV)*(H-2*pad));
+  const path = xs.map((x,i)=>`${i===0?'M':'L'}${x},${ys[i]}`).join(' ');
+  const area = `${path} L${xs[xs.length-1]},${H-pad} L${xs[0]},${H-pad} Z`;
+  return `
+    <div class="viz-label">${label}</div>
+    <svg viewBox="0 0 ${W} ${H}" class="line-svg">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3fb950" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#3fb950" stop-opacity="0"/>
+      </linearGradient></defs>
+      <path d="${area}" fill="url(#lg)"/>
+      <path d="${path}" fill="none" stroke="#3fb950" stroke-width="2"/>
+      ${xs.map((x,i)=>`
+        <circle cx="${x}" cy="${ys[i]}" r="3" fill="#3fb950"/>
+        <text x="${x}" y="${H-4}" text-anchor="middle" font-size="8" fill="#6e7f8f">${data[i].y}</text>
+        <text x="${x}" y="${ys[i]-7}" text-anchor="middle" font-size="8" fill="#e6edf3">${data[i].v}%</text>
+      `).join('')}
+    </svg>`;
+}
+
+function renderBars(data, label) {
+  const max = Math.max(...data.map(d=>d.v));
+  return `
+    <div class="viz-label">${label}</div>
+    <div class="bar-chart">
+      ${data.map(d=>`
+        <div class="bar-row">
+          <span class="bar-label">${d.n}</span>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(d.v/max*100).toFixed(1)}%;background:${chorColor(d.v)}"></div>
+          </div>
+          <span class="bar-val">${d.v}%</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderMap(label) {
+  const PATHS = {
+    niassa:"M120,30 L220,30 L240,80 L200,120 L140,110 L110,70 Z",
+    cabo:"M220,30 L310,20 L330,90 L280,110 L240,80 Z",
+    nampula:"M140,110 L200,120 L280,110 L290,170 L220,190 L150,170 Z",
+    zambezia:"M90,140 L150,170 L220,190 L210,240 L130,250 L80,200 Z",
+    tete:"M200,120 L280,110 L310,160 L270,200 L210,240 L220,190 Z",
+    manica:"M130,250 L210,240 L220,290 L160,300 L120,280 Z",
+    sofala:"M80,200 L130,250 L120,280 L80,270 L60,230 Z",
+    inhambane:"M80,270 L120,280 L130,330 L90,360 L60,330 L55,290 Z",
+    gaza:"M120,280 L160,300 L170,360 L130,380 L90,360 L130,330 Z",
+    maputo_p:"M130,380 L170,360 L180,400 L150,420 L120,405 Z",
+    maputo_c:"M150,420 L180,400 L185,430 L155,435 Z"
+  };
+  const CX = {niassa:170,cabo:275,nampula:220,zambezia:155,tete:255,manica:175,sofala:98,inhambane:93,gaza:135,maputo_p:151,maputo_c:167};
+  const CY = {niassa:75,cabo:65,nampula:150,zambezia:200,tete:175,manica:272,sofala:242,inhambane:315,gaza:337,maputo_p:393,maputo_c:422};
+  const paths = Object.keys(PATHS).map(id=>`
+    <path d="${PATHS[id]}" fill="${chorColor(MAP_DATA[id].v)}"
+      stroke="#0b0f14" stroke-width="1"
+      onmouseenter="mapHover('${id}')" onmouseleave="mapHover(null)"
+      style="cursor:pointer;transition:opacity 0.15s"
+      data-id="${id}"/>
+    <text x="${CX[id]}" y="${CY[id]}" text-anchor="middle" font-size="6.5"
+      fill="#fff" font-weight="700" pointer-events="none">${MAP_DATA[id].v}%</text>
+  `).join('');
+  return `
+    <div class="viz-label">${label}</div>
+    <div class="map-wrap">
+      <svg id="mapSvg" viewBox="0 0 380 460" style="width:160px;flex-shrink:0">${paths}</svg>
+      <div class="map-info">
+        <div class="map-hover" id="mapHoverBox">
+          <div style="color:#6e7f8f;font-size:10px">Pasa el cursor sobre una provincia</div>
+        </div>
+        <div class="legend">
+          ${[["#f85149","> 42% Crítico"],["#d29922","36–42% Alto"],["#3fb950","28–36% Moderado"],["#58a6ff","< 28% Bajo"]].map(([c,l])=>
+            `<div class="legend-row"><div class="legend-dot" style="background:${c}"></div><span style="color:#6e7f8f">${l}</span></div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderTable(label, cols, rows) {
+  return `
+    <div class="viz-label">${label}</div>
+    <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>${r.map((cell,j)=>`<td${j>0?' style="color:#3fb950"':''}>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+function renderStacked(label, data) {
+  const max = Math.max(...data.map(d=>d.s+d.m));
+  return `
+    <div class="viz-label">${label}</div>
+    <div class="stacked-chart">
+      <div style="display:flex;gap:12px;margin-bottom:6px;font-size:9px">
+        <span><span style="display:inline-block;width:8px;height:8px;background:#f85149;border-radius:2px;margin-right:4px"></span>Severa</span>
+        <span><span style="display:inline-block;width:8px;height:8px;background:#d29922;border-radius:2px;margin-right:4px"></span>Moderada</span>
+      </div>
+      ${data.map(d=>`
+        <div class="stacked-row">
+          <span class="stacked-label">${d.p}</span>
+          <div class="stacked-bars">
+            <div class="stacked-sev" style="width:${(d.s/(d.s+d.m)*100).toFixed(0)}%"></div>
+            <div class="stacked-mod" style="flex:1"></div>
+          </div>
+          <span class="stacked-totval">${(d.s+d.m).toFixed(0)}%</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ── Viz manager ──────────────────────────────────────────────────
+let vizItems = [];
+let focusedId = null;
+
+function addViz(id, label, html) {
+  const existing = document.getElementById('viz-'+id);
+  if(existing) { scrollToViz(id); return; }
+  const panel = document.getElementById('vizPanel');
+  const empty = document.getElementById('vizEmpty');
+  if(empty) empty.remove();
+  const card = document.createElement('div');
+  card.className = 'viz-card';
+  card.id = 'viz-'+id;
+  card.innerHTML = html;
+  card.onclick = () => focusViz(id);
+  panel.insertBefore(card, panel.firstChild);
+}
+
+function scrollToViz(id) {
+  const el = document.getElementById('viz-'+id);
+  if(!el) return;
+  focusViz(id);
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function focusViz(id) {
+  document.querySelectorAll('.viz-card').forEach(c=>c.classList.remove('focused'));
+  const el = document.getElementById('viz-'+id);
+  if(el) el.classList.add('focused');
+}
+
+function mapHover(id) {
+  const box = document.getElementById('mapHoverBox');
+  if(!box) return;
+  if(!id) {
+    box.innerHTML = '<div style="color:#6e7f8f;font-size:10px">Pasa el cursor sobre una provincia</div>';
+    document.querySelectorAll('#mapSvg path').forEach(p=>p.style.opacity='1');
+    return;
+  }
+  const d = MAP_DATA[id];
+  box.innerHTML = `
+    <div class="map-hover-name">${d.n}</div>
+    <div class="map-hover-val" style="color:${chorColor(d.v)}">${d.v}%</div>
+    <div class="map-hover-sub">stunting 2022</div>`;
+  document.querySelectorAll('#mapSvg path').forEach(p=>{
+    p.style.opacity = p.dataset.id===id ? '1' : '0.5';
+  });
+}
+
+// ── Response builder ─────────────────────────────────────────────
+function buildResponse(q) {
+  const t = q.toLowerCase();
+
+  if(t.includes('stunting')||t.includes('desnutri')||t.includes('evoluci')||t.includes('tendencia')) {
+    return {
+      text: [
+        {type:'p', text:'La desnutrición crónica (<strong>stunting</strong>) en Mozambique bajó del <strong>47.3%</strong> en 2008 al <strong>32.9%</strong> en 2022 — una reducción de 14.4 puntos en 14 años.'},
+        {type:'ref', viz:'line-stunting', text:'La evolución nacional muestra una tendencia descendente sostenida, aunque el ritmo se ha ralentizado en los últimos años.'},
+        {type:'p', text:'A pesar del progreso, el país sigue por encima del promedio sub-sahariano (~30%) y muy lejos del objetivo del 15% de los ODS.'},
+        {type:'ref', viz:'map-stunting', text:'La distribución geográfica revela una brecha norte-sur pronunciada, con Zambézia y Cabo Delgado en situación crítica.'},
+      ],
+      vizList: [
+        {id:'kpi-stunting', label:'Indicadores clave · Stunting', html: renderKPI([
+          {l:'Stunting 2022',v:'32.9%',s:'nacional',c:'#d29922'},
+          {l:'Reducción 14a',v:'−14.4pp',s:'2008→2022',c:'#3fb950'},
+          {l:'Prov. más alta',v:'44.8%',s:'Zambézia',c:'#f85149'},
+          {l:'Prov. más baja',v:'16.3%',s:'Maputo City',c:'#58a6ff'},
+        ])},
+        {id:'line-stunting', label:'Evolución stunting 2008–2022', html: renderLine(STUNTING_YEAR, 'Evolución stunting nacional 2008–2022')},
+        {id:'map-stunting', label:'Mapa · Stunting provincial 2022', html: renderMap('Mapa coroplético · Stunting provincial 2022')},
+      ]
+    };
+  }
+
+  if(t.includes('provincia')||t.includes('norte')||t.includes('nampula')||t.includes('zamb')||t.includes('comparativ')) {
+    return {
+      text: [
+        {type:'p', text:'El análisis provincial revela una <strong>brecha norte-sur</strong> de más de 28 puntos porcentuales, que refleja diferencias estructurales en pobreza, acceso a servicios y seguridad.'},
+        {type:'ref', viz:'bar-stunting', text:'Zambézia (44.8%) y Cabo Delgado (43.6%) concentran los valores más críticos, mientras Maputo Ciudad (16.3%) se aproxima a estándares regionales aceptables.'},
+        {type:'ref', viz:'table-stunting', text:'5 de las 11 provincias superan el umbral crítico del 36%, concentradas todas en el norte y centro del país.'},
+        {type:'p', text:'Mejorar las 3 provincias del norte tendría mayor impacto nacional que intervenir en el sur.'},
+      ],
+      vizList: [
+        {id:'bar-stunting', label:'Stunting por provincia 2022', html: renderBars(STUNTING_PROV, 'Stunting por provincia 2022 (%)')},
+        {id:'table-stunting', label:'Ranking provincial', html: renderTable('Ranking provincial', ['Provincia','Stunting','Nivel'],
+          STUNTING_PROV.map(p=>[p.n,`${p.v}%`,p.v>42?'🔴 Crítico':p.v>36?'🟡 Alto':p.v>28?'🟢 Moderado':'🔵 Bajo']))},
+        {id:'map-stunting', label:'Mapa · Stunting provincial 2022', html: renderMap('Mapa coroplético · Stunting provincial 2022')},
+      ]
+    };
+  }
+
+  if(t.includes('inseguridad')||t.includes('hambre')||t.includes('aliment')) {
+    return {
+      text: [
+        {type:'p', text:'La inseguridad alimentaria en Mozambique tiene una dimensión geográfica y política compleja, agravada por el conflicto armado en el norte desde 2017.'},
+        {type:'ref', viz:'kpi-insec', text:'Cabo Delgado registra el 28.4% de inseguridad severa — la cifra más alta del país — con más de 9 millones en situación de riesgo a nivel nacional.'},
+        {type:'ref', viz:'stacked-insec', text:'Combinando inseguridad severa y moderada, más del 69% de la población de Cabo Delgado enfrenta algún grado de inseguridad alimentaria.'},
+        {type:'p', text:'El corredor humanitario norte requiere intervenciones integradas de asistencia de emergencia y medios de vida a largo plazo.'},
+      ],
+      vizList: [
+        {id:'kpi-insec', label:'Indicadores · Inseguridad alimentaria', html: renderKPI([
+          {l:'Severa máx.',v:'28.4%',s:'Cabo Delgado',c:'#f85149'},
+          {l:'Media nacional',v:'18.2%',s:'inseg. severa',c:'#d29922'},
+          {l:'Pob. en riesgo',v:'~9M',s:'estimado 2022',c:'#d29922'},
+        ])},
+        {id:'stacked-insec', label:'Inseguridad alimentaria por provincia', html: renderStacked('Inseguridad alimentaria severa + moderada (%)', FOOD_INSEC)},
+      ]
+    };
+  }
+
+  if(t.includes('micronutriente')||t.includes('anemia')||t.includes('vitamina')||t.includes('zinc')) {
+    return {
+      text: [
+        {type:'p', text:'Las deficiencias de micronutrientes representan el <strong>hambre oculta</strong> — invisible en términos de calorías pero devastadora para el desarrollo humano.'},
+        {type:'ref', viz:'kpi-micro', text:'La anemia en menores de 5 años alcanza el 64.2% — uno de los indicadores más alarmantes del país.'},
+        {type:'ref', viz:'table-micro', text:'Los cuatro indicadores principales de micronutrientes muestran prevalencias por encima del 29%, con dos en categoría crítica.'},
+        {type:'p', text:'La estrategia de fortificación de alimentos básicos (harina, sal, aceite) puede impactar simultáneamente en todas estas deficiencias a bajo coste.'},
+      ],
+      vizList: [
+        {id:'kpi-micro', label:'Indicadores · Micronutrientes', html: renderKPI(
+          MICROS.map(m=>({l:m.i,v:`${m.v}%`,s:'prevalencia',c:m.v>50?'#f85149':m.v>35?'#d29922':'#3fb950'})))},
+        {id:'table-micro', label:'Deficiencias de micronutrientes', html: renderTable('Indicadores de micronutrientes',
+          ['Indicador','Prevalencia','Alerta'],
+          MICROS.map(m=>[m.i,`${m.v}%`,m.v>50?'🔴 Crítico':m.v>35?'🟡 Alto':'🟢 Moderado']))},
+      ]
+    };
+  }
+
+  return {
+    text: [{type:'p', text:'Puedo analizar datos sobre <strong>stunting</strong>, <strong>inseguridad alimentaria</strong>, <strong>micronutrientes</strong> y distribución <strong>por provincia</strong>. Usa las sugerencias o escribe tu pregunta.'}],
+    vizList: []
+  };
+}
+
+// ── Chat ─────────────────────────────────────────────────────────
+let msgCount = 0;
+
+function fmtText(segments) {
+  return segments.map(seg => {
+    if(seg.type==='ref') {
+      return `<span class="ref-link" onclick="scrollToViz('${seg.viz}')">🔗 ${seg.text}</span>`;
+    }
+    return `<p style="margin:5px 0;font-size:12px;line-height:1.65">${seg.text}</p>`;
+  }).join('');
+}
+
+function addMessage(role, segments) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const isAI = role==='ai';
+  div.innerHTML = `
+    <div class="avatar ${isAI?'ai':'user'}">${isAI?'IA':'U'}</div>
+    <div class="bubble ${isAI?'ai':'user'}">${fmtText(segments)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  msgCount++;
+  if(msgCount > 2) {
+    const sug = document.getElementById('suggestions');
+    if(sug) sug.style.display='none';
+  }
+}
+
+function addLoader() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'loader';
+  div.innerHTML = `
+    <div class="avatar ai">IA</div>
+    <div class="bubble ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeLoader() {
+  const l = document.getElementById('loader');
+  if(l) l.remove();
+}
+
+function send(text) {
+  const input = document.getElementById('input');
+  const q = (text || input.value).trim();
+  if(!q) return;
+  input.value = '';
+  document.getElementById('sendBtn').disabled = true;
+
+  addMessage('user', [{type:'p', text:q}]);
+  addLoader();
+
+  setTimeout(() => {
+    removeLoader();
+    const resp = buildResponse(q);
+    addMessage('ai', resp.text);
+    resp.vizList.forEach(v => addViz(v.id, v.label, v.html));
+    if(resp.vizList.length > 0) {
+      setTimeout(() => scrollToViz(resp.vizList[0].id), 100);
+    }
+    document.getElementById('sendBtn').disabled = false;
+  }, 900);
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+addMessage('ai', [{type:'p', text:'Bienvenido al sistema de consulta <strong>SNISAN</strong>. Puedo analizar datos de seguridad alimentaria y nutricional de Mozambique. ¿Qué deseas explorar?'}]);
+</script>
+</body>
+</html>

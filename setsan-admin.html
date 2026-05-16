@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SNISAN · Panel de Administración</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  background: #0b0f14; color: #e6edf3;
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+
+/* Header */
+.header {
+  border-bottom: 1px solid #1e2733; padding: 10px 22px;
+  display: flex; align-items: center; gap: 10px;
+  background: #131920; flex-shrink: 0;
+}
+.logo-box { width: 27px; height: 27px; border-radius: 7px; background: #1a4a27; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #3fb950; }
+.header-title { font-weight: 700; font-size: 12px; letter-spacing: 1px; }
+.header-sub { color: #6e7f8f; font-size: 9px; }
+.user-badge { background: #1a2332; border: 1px solid #1e2733; border-radius: 6px; padding: 3px 10px; font-size: 9px; color: #6e7f8f; margin-left: auto; }
+.online { width: 6px; height: 6px; border-radius: 50%; background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+
+/* Tabs */
+.tabs { border-bottom: 1px solid #1e2733; padding: 10px 22px; display: flex; gap: 8px; background: #131920; flex-shrink: 0; }
+.tab {
+  background: transparent; border: 1px solid #1e2733; border-radius: 7px;
+  padding: 7px 15px; color: #6e7f8f; cursor: pointer; font-size: 11px;
+  font-family: inherit; display: flex; align-items: center; gap: 6px; transition: all 0.15s;
+}
+.tab.active { background: #1a4a27; border-color: #3fb95066; color: #3fb950; font-weight: 700; }
+.badge { background: #3fb950; color: #0b0f14; border-radius: 10px; padding: 1px 6px; font-size: 9px; font-weight: 800; }
+
+/* Content */
+.content { flex: 1; padding: 22px; overflow-y: auto; }
+.pane { display: none; }
+.pane.active { display: block; }
+
+/* Section headers */
+.sec-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+.sec-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.sec-sub { color: #6e7f8f; font-size: 10px; }
+.btn-new { background: #1a4a27; border: 1px solid #3fb95055; border-radius: 7px; padding: 7px 13px; color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
+
+/* View list */
+.view-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.view-item {
+  background: #131920; border: 1px solid #1e2733; border-radius: 9px;
+  padding: 11px 15px; display: flex; align-items: center; gap: 12px; transition: opacity 0.2s;
+}
+.view-item.inactive { opacity: 0.5; }
+.view-info { flex: 1; }
+.view-name { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+.view-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  border-radius: 4px; padding: 1px 7px; font-size: 9px;
+  border: 1px solid; 
+}
+.tag-page { background: #1a2332; border-color: #2d3f52; color: #6e7f8f; }
+.tag-chart { background: #0d2a4a; border-color: #1a5080; color: #58a6ff; }
+.tag-public { background: #1a4a27; border-color: #2a6a37; color: #3fb950; }
+.tag-premium { background: #3d2e0a; border-color: #5a4010; color: #d29922; }
+.tag-admin { background: #2d1a1a; border-color: #4a2020; color: #f85149; }
+.view-btns { display: flex; gap: 6px; }
+.btn-edit { background: #1a2332; border: 1px solid #2d3f52; border-radius: 6px; padding: 5px 10px; color: #6e7f8f; cursor: pointer; font-size: 10px; font-family: inherit; }
+.btn-del { background: #2d1a1a; border: 1px solid #f8514944; border-radius: 6px; padding: 5px 10px; color: #f85149; cursor: pointer; font-size: 10px; font-family: inherit; }
+
+/* Toggle */
+.toggle { width: 34px; height: 18px; border-radius: 9px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.toggle.on { background: #3fb950; }
+.toggle.off { background: #2d3f52; }
+.toggle-knob { width: 12px; height: 12px; border-radius: 50%; background: #fff; position: absolute; top: 3px; transition: left 0.2s; }
+.toggle.on .toggle-knob { left: 19px; }
+.toggle.off .toggle-knob { left: 3px; }
+
+/* Builder */
+.builder {
+  background: #131920; border: 1px solid #3fb95044; border-radius: 12px; padding: 20px;
+  display: none;
+}
+.builder.open { display: block; }
+.builder-title { color: #3fb950; font-weight: 700; font-size: 12px; margin-bottom: 16px; }
+.field { margin-bottom: 14px; }
+.field label { color: #6e7f8f; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px; }
+.field input, .field select {
+  width: 100%; background: #0b0f14; border: 1px solid #1e2733; border-radius: 7px;
+  padding: 7px 10px; color: #e6edf3; font-size: 11px; font-family: inherit; outline: none;
+}
+.field input:focus, .field select:focus { border-color: #3fb95055; }
+.btn-group { display: flex; gap: 6px; }
+.btn-sel { flex: 1; background: #0b0f14; border: 1px solid #1e2733; border-radius: 6px; padding: 7px 4px; color: #6e7f8f; cursor: pointer; font-size: 10px; font-family: inherit; text-align: center; transition: all 0.15s; }
+.btn-sel.active { background: #1a4a27; border-color: #3fb950; color: #3fb950; }
+.builder-actions { display: flex; gap: 8px; margin-top: 16px; }
+.btn-cancel { flex: 1; background: transparent; border: 1px solid #1e2733; border-radius: 7px; padding: 8px; color: #6e7f8f; cursor: pointer; font-size: 11px; font-family: inherit; }
+.btn-save { flex: 2; background: #1a4a27; border: 1px solid #3fb95055; border-radius: 7px; padding: 8px; color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
+
+/* Preview */
+.preview-box { background: #0b0f14; border: 1px solid #1e2733; border-radius: 8px; padding: 12px; margin-top: 12px; }
+.preview-label { color: #6e7f8f; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.mini-bars { display: flex; flex-direction: column; gap: 4px; }
+.mini-bar-row { display: flex; align-items: center; gap: 6px; }
+.mini-bar-lbl { width: 64px; font-size: 8px; color: #6e7f8f; text-align: right; }
+.mini-bar-track { flex: 1; height: 10px; background: #1a2332; border-radius: 2px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 2px; }
+.mini-bar-val { width: 30px; font-size: 9px; color: #3fb950; font-family: monospace; }
+.mini-line { display: flex; align-items: flex-end; gap: 2px; height: 60px; padding-top: 10px; }
+.mini-bar-v { flex: 1; background: #3fb950; border-radius: 2px 2px 0 0; min-height: 4px; transition: height 0.3s; }
+
+/* Datasets */
+.dataset-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.dataset-item { background: #131920; border: 1px solid #1e2733; border-radius: 9px; padding: 12px 15px; display: flex; align-items: center; gap: 12px; }
+.ds-icon { font-size: 18px; }
+.ds-info { flex: 1; }
+.ds-name { font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+.ds-meta { color: #6e7f8f; font-size: 10px; }
+.ds-badge { background: #1a4a27; border: 1px solid #3fb95044; border-radius: 5px; padding: 2px 9px; font-size: 9px; color: #3fb950; }
+
+/* Ingest */
+.ingest-box { background: #131920; border: 1px solid #1e2733; border-radius: 12px; padding: 20px; }
+.ingest-title { color: #6e7f8f; font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; }
+.drop-zone { border: 2px dashed #2d3f52; border-radius: 10px; padding: 28px; text-align: center; margin-bottom: 14px; }
+.drop-icon { font-size: 26px; margin-bottom: 8px; }
+.drop-text { font-size: 12px; margin-bottom: 4px; }
+.drop-sub { color: #6e7f8f; font-size: 10px; margin-bottom: 14px; }
+.btn-demo { background: #1a4a27; border: 1px solid #3fb95055; border-radius: 8px; padding: 8px 16px; color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
+.preview-table { background: #0b0f14; border: 1px solid #1e2733; border-radius: 8px; padding: 10px; margin-bottom: 14px; overflow-x: auto; }
+.preview-table-title { color: #6e7f8f; font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+.mini-table th { color: #6e7f8f; padding: 3px 7px; border-bottom: 1px solid #1e2733; text-align: left; }
+.mini-table td { padding: 3px 7px; border-bottom: 1px solid #1e273311; }
+.mini-table td:first-child { color: #e6edf3; }
+.mini-table td:not(:first-child) { color: #3fb950; font-family: monospace; }
+
+/* Mapping */
+.mapping-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.mapping-row { display: flex; align-items: center; gap: 8px; background: #0b0f14; border-radius: 6px; padding: 6px 10px; }
+.map-col { color: #58a6ff; font-size: 10px; flex: 1; }
+.map-arrow { color: #6e7f8f; font-size: 10px; }
+.map-select { background: #131920; border: 1px solid #1e2733; border-radius: 5px; padding: 3px 7px; color: #3fb950; font-size: 10px; font-family: inherit; outline: none; }
+.auto-badge { background: #1a4a27; border-radius: 4px; padding: 1px 6px; font-size: 8px; color: #3fb950; }
+.btn-publish { width: 100%; background: #1a4a27; border: 1px solid #3fb95055; border-radius: 7px; padding: 9px; color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
+
+/* Progress */
+.progress-wrap { margin-bottom: 10px; }
+.progress-track { background: #1a2332; border-radius: 4px; overflow: hidden; height: 6px; margin-bottom: 6px; }
+.progress-fill { height: 100%; background: #3fb950; border-radius: 4px; transition: width 0.1s; }
+.progress-labels { display: flex; justify-content: space-between; font-size: 9px; }
+
+/* Success */
+.success-box { text-align: center; padding: 24px; }
+.success-icon { font-size: 32px; margin-bottom: 10px; }
+.success-title { color: #3fb950; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.success-sub { color: #6e7f8f; font-size: 11px; margin-bottom: 18px; }
+.success-btns { display: flex; gap: 8px; justify-content: center; }
+.btn-reset { background: #1a2332; border: 1px solid #2d3f52; border-radius: 7px; padding: 8px 15px; color: #6e7f8f; cursor: pointer; font-size: 11px; font-family: inherit; }
+.btn-goto { background: #1a4a27; border: 1px solid #3fb95055; border-radius: 7px; padding: 8px 15px; color: #3fb950; cursor: pointer; font-size: 11px; font-weight: 700; font-family: inherit; }
+
+/* Alert */
+.alert { background: #1a4a27; border: 1px solid #3fb95044; border-radius: 7px; padding: 8px 13px; display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.alert span { color: #3fb950; font-size: 11px; }
+
+/* Audit */
+.audit-list { display: flex; flex-direction: column; gap: 6px; }
+.audit-item { background: #131920; border: 1px solid #1e2733; border-radius: 7px; padding: 9px 13px; display: flex; align-items: center; gap: 12px; }
+.audit-time { color: #6e7f8f; font-size: 10px; font-family: monospace; flex-shrink: 0; }
+.audit-info { flex: 1; }
+.audit-main { font-size: 11px; }
+.audit-detail { color: #6e7f8f; font-size: 10px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+.audit-org { border-radius: 5px; padding: 2px 8px; font-size: 9px; flex-shrink: 0; border: 1px solid; }
+
+/* Users */
+.user-list { display: flex; flex-direction: column; gap: 7px; }
+.user-item { background: #131920; border: 1px solid #1e2733; border-radius: 8px; padding: 11px 15px; display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 34px; height: 34px; border-radius: 8px; background: #1a2332; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+.user-info { flex: 1; }
+.user-name { font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+.user-meta { color: #6e7f8f; font-size: 10px; }
+.plan-badge { border-radius: 5px; padding: 2px 8px; font-size: 9px; border: 1px solid; flex-shrink: 0; }
+.plan-inst { background: #2a1a4a; border-color: #5a3a8044; color: #bc8cff; }
+.plan-std  { background: #3d2e0a; border-color: #5a401044; color: #d29922; }
+
+/* Loader dots */
+.loader { display: flex; gap: 4px; justify-content: center; padding: 20px; }
+.ldot { width: 7px; height: 7px; border-radius: 50%; background: #3fb950; animation: pulse 1.2s ease-in-out infinite; }
+.ldot:nth-child(2) { animation-delay: 0.2s; }
+.ldot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #1e2733; border-radius: 2px; }
+select option { background: #131920; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo-box">S</div>
+  <div>
+    <div class="header-title">SNISAN · Panel de Administración</div>
+    <div class="header-sub">Gestión de contenidos y datasets · Acceso restringido</div>
+  </div>
+  <div class="user-badge">admin@setsan.gov.mz</div>
+  <div class="online" style="margin-left:8px"></div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('views')">🎛 Gestión de Vistas <span class="badge" id="viewCount">4</span></button>
+  <button class="tab" onclick="showTab('datasets')">📂 Datasets</button>
+  <button class="tab" onclick="showTab('audit')">🔍 Auditoría</button>
+  <button class="tab" onclick="showTab('users')">👥 Usuarios</button>
+</div>
+
+<div class="content">
+
+  <!-- VIEWS PANE -->
+  <div class="pane active" id="pane-views">
+    <div style="display:flex;gap:20px;align-items:flex-start">
+      <!-- List -->
+      <div style="flex:1;min-width:0">
+        <div class="sec-head">
+          <div><div class="sec-title">Vistas publicadas</div><div class="sec-sub">Define qué aparece en cada página del frontend</div></div>
+          <button class="btn-new" onclick="openBuilder()">+ Nueva vista</button>
+        </div>
+        <div class="view-list" id="viewList"></div>
+      </div>
+      <!-- Builder -->
+      <div style="width:340px;flex-shrink:0">
+        <div class="builder" id="builder">
+          <div class="builder-title" id="builderTitle">✨ Nueva vista</div>
+          <div class="field">
+            <label>Título</label>
+            <input id="dTitle" placeholder="Ej: Stunting por provincia 2022" oninput="updatePreview()"/>
+          </div>
+          <div class="field">
+            <label>Página destino</label>
+            <select id="dPage" onchange="updatePreview()">
+              <option>Dashboard Principal</option>
+              <option>Nutrición</option>
+              <option>Seguridad Alimentaria</option>
+              <option>Micronutrientes</option>
+              <option>Predicción</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Indicador</label>
+            <select id="dIndicator" onchange="updatePreview()">
+              <optgroup label="Nutrición">
+                <option value="stunting">Desnutrición crónica (Stunting)</option>
+                <option value="wasting">Desnutrición aguda (Wasting)</option>
+                <option value="underweight">Bajo peso</option>
+              </optgroup>
+              <optgroup label="Micronutrientes">
+                <option value="anemia_u5">Anemia menores 5 años</option>
+                <option value="anemia_w">Anemia mujeres 15-49a</option>
+              </optgroup>
+              <optgroup label="Seguridad Alimentaria">
+                <option value="insec_sev">Inseguridad alimentaria severa</option>
+                <option value="insec_mod">Inseguridad alimentaria moderada</option>
+              </optgroup>
+              <optgroup label="Dietas">
+                <option value="diet_div">Diversidad dietética mínima</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nivel espacial</label>
+            <div class="btn-group">
+              <button class="btn-sel active" onclick="selSpatial('national',this)">Nacional</button>
+              <button class="btn-sel" onclick="selSpatial('province',this)">Provincia</button>
+              <button class="btn-sel" onclick="selSpatial('district',this)">Distrito</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Tipo de gráfico</label>
+            <div class="btn-group" style="flex-wrap:wrap;gap:5px">
+              <button class="btn-sel active" onclick="selChart('line',this)" style="min-width:60px">📈 Línea</button>
+              <button class="btn-sel" onclick="selChart('bar',this)" style="min-width:60px">📊 Barras</button>
+              <button class="btn-sel" onclick="selChart('area',this)" style="min-width:60px">🏔 Área</button>
+              <button class="btn-sel" onclick="selChart('map',this)" style="min-width:60px">🗺 Mapa</button>
+              <button class="btn-sel" onclick="selChart('table',this)" style="min-width:60px">📋 Tabla</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Nivel de acceso</label>
+            <div class="btn-group">
+              <button class="btn-sel active" onclick="selAccess('public',this)" style="font-size:9px">🌐 Público</button>
+              <button class="btn-sel" onclick="selAccess('premium',this)" style="font-size:9px">🔒 Premium</button>
+              <button class="btn-sel" onclick="selAccess('admin',this)" style="font-size:9px">🔑 Admin</button>
+            </div>
+          </div>
+          <!-- Preview -->
+          <div class="preview-box" id="previewBox">
+            <div class="preview-label">Vista previa en tiempo real</div>
+            <div id="previewContent"></div>
+          </div>
+          <div class="builder-actions">
+            <button class="btn-cancel" onclick="closeBuilder()">Cancelar</button>
+            <button class="btn-save" onclick="saveView()">Publicar vista ✓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATASETS PANE -->
+  <div class="pane" id="pane-datasets">
+    <div class="sec-head">
+      <div><div class="sec-title">Ingesta de datasets</div><div class="sec-sub">Incorpora nuevos datos desde Excel o CSV. La IA detecta columnas y mapea indicadores automáticamente.</div></div>
+    </div>
+    <div style="color:#6e7f8f;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px">Datasets activos</div>
+    <div class="dataset-list">
+      <div class="dataset-item"><div class="ds-icon">📊</div><div class="ds-info"><div class="ds-name">ENSAN 2022 — Encuesta Nacional</div><div class="ds-meta">2.847 registros · 12 indicadores · Actualizado Mar 2024</div></div><div class="ds-badge">● Activo</div></div>
+      <div class="dataset-item"><div class="ds-icon">📊</div><div class="ds-info"><div class="ds-name">IOF 2019 — Inquérito sobre Orçamento Familiar</div><div class="ds-meta">11.248 registros · 8 indicadores · Actualizado Ene 2021</div></div><div class="ds-badge">● Activo</div></div>
+      <div class="dataset-item"><div class="ds-icon">📊</div><div class="ds-info"><div class="ds-name">DHS 2015 — Demographic Health Survey</div><div class="ds-meta">5.420 registros · 24 indicadores · Actualizado Jun 2016</div></div><div class="ds-badge">● Activo</div></div>
+    </div>
+
+    <div class="ingest-box">
+      <div class="ingest-title">Incorporar nuevo dataset</div>
+      <div id="ingestContent">
+        <div class="drop-zone">
+          <div class="drop-icon">📁</div>
+          <div class="drop-text">Arrastra tu archivo Excel o CSV aquí</div>
+          <div class="drop-sub">o usa el archivo de ejemplo para la demo</div>
+          <button class="btn-demo" onclick="startIngest()">📄 Usar archivo de ejemplo (ENSAN 2023)</button>
+        </div>
+        <div class="preview-table">
+          <div class="preview-table-title">Vista previa del archivo de ejemplo</div>
+          <table class="mini-table">
+            <thead><tr><th>provincia</th><th>año</th><th>stunting_pct</th><th>wasting_pct</th><th>anemia_u5_pct</th><th>inseg_sev_pct</th></tr></thead>
+            <tbody>
+              <tr><td>Niassa</td><td>2023</td><td>36.8</td><td>4.1</td><td>70.2</td><td>16.8</td></tr>
+              <tr><td>Cabo Delgado</td><td>2023</td><td>42.9</td><td>7.1</td><td>73.1</td><td>27.1</td></tr>
+              <tr><td>Nampula</td><td>2023</td><td>40.4</td><td>5.8</td><td>68.9</td><td>21.4</td></tr>
+              <tr><td colspan="6" style="color:#6e7f8f;font-style:italic">... 8 filas más</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIT PANE -->
+  <div class="pane" id="pane-audit">
+    <div class="sec-head"><div><div class="sec-title">Registro de auditoría</div><div class="sec-sub">Accesos y consultas a los datos en tiempo real</div></div></div>
+    <div class="audit-list">
+      <div class="audit-item"><span class="audit-time">14:32</span><div class="audit-info"><div class="audit-main"><span style="color:#58a6ff">analyst@wfp.org</span> · Consulta chat</div><div class="audit-detail">¿Cuál es el stunting en Nampula?</div></div><div class="audit-org" style="background:#0d1a2d;border-color:#1a5a8044;color:#58a6ff">PMA</div></div>
+      <div class="audit-item"><span class="audit-time">14:28</span><div class="audit-info"><div class="audit-main"><span style="color:#58a6ff">nutrition@fao.org</span> · Descarga datos</div><div class="audit-detail">Exportación stunting_provincial_2022.csv</div></div><div class="audit-org" style="background:#0d2a1a;border-color:#1a6a3044;color:#3fb950">FAO</div></div>
+      <div class="audit-item"><span class="audit-time">14:15</span><div class="audit-info"><div class="audit-main"><span style="color:#6e7f8f">anónimo</span> · Vista pública</div><div class="audit-detail">Dashboard Principal · Evolución stunting</div></div><div class="audit-org" style="background:#1a2332;border-color:#2d3f5244;color:#6e7f8f">—</div></div>
+      <div class="audit-item"><span class="audit-time">13:58</span><div class="audit-info"><div class="audit-main"><span style="color:#58a6ff">m.costa@unicef.org</span> · Consulta chat</div><div class="audit-detail">Comparativa inseguridad alimentaria norte vs sur</div></div><div class="audit-org" style="background:#1a1a2d;border-color:#3a3a7044;color:#bc8cff">UNICEF</div></div>
+      <div class="audit-item"><span class="audit-time">13:31</span><div class="audit-info"><div class="audit-main"><span style="color:#58a6ff">p.silva@giz.de</span> · Módulo predicción</div><div class="audit-detail">Simulación stunting 2025 con intervención escolar</div></div><div class="audit-org" style="background:#3d2e0a;border-color:#5a401044;color:#d29922">GIZ</div></div>
+      <div class="audit-item"><span class="audit-time">12:47</span><div class="audit-info"><div class="audit-main"><span style="color:#3fb950">admin@setsan.gov.mz</span> · Dataset subido</div><div class="audit-detail">ENSAN_2023_draft.xlsx · 11 provincias · 55 registros</div></div><div class="audit-org" style="background:#1a4a27;border-color:#3fb95044;color:#3fb950">SETSAN</div></div>
+    </div>
+  </div>
+
+  <!-- USERS PANE -->
+  <div class="pane" id="pane-users">
+    <div class="sec-head"><div><div class="sec-title">Gestión de usuarios</div><div class="sec-sub">Suscripciones activas y control de acceso</div></div></div>
+    <div class="user-list" id="userList"></div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────
+let views = [
+  {id:1, name:"Evolución stunting nacional", indicator:"stunting", chart:"line", spatial:"national", page:"Dashboard Principal", access:"public", active:true},
+  {id:2, name:"Stunting por provincia 2022", indicator:"stunting", chart:"bar", spatial:"province", page:"Nutrición", access:"public", active:true},
+  {id:3, name:"Inseguridad alimentaria provincial", indicator:"insec_sev", chart:"map", spatial:"province", page:"Seguridad Alimentaria", access:"premium", active:true},
+  {id:4, name:"Anemia menores 5 años — tendencia", indicator:"anemia_u5", chart:"area", spatial:"national", page:"Micronutrientes", access:"premium", active:false},
+];
+let nextId = 5;
+let editingId = null;
+let builderState = {spatial:'national', chart:'line', access:'public'};
+
+const USERS = [
+  {name:"WFP Mozambique", email:"mozambique@wfp.org", plan:"inst", seats:4, since:"Ene 2025", active:true},
+  {name:"FAO Maputo", email:"nutrition@fao.org.mz", plan:"inst", seats:2, since:"Feb 2025", active:true},
+  {name:"UNICEF Mozambique", email:"m.costa@unicef.org", plan:"inst", seats:3, since:"Mar 2025", active:true},
+  {name:"GIZ Moçambique", email:"p.silva@giz.de", plan:"std", seats:1, since:"Abr 2025", active:true},
+  {name:"Concern Worldwide", email:"info@concern.mz", plan:"std", seats:2, since:"Ene 2025", active:false},
+];
+
+// ── Tabs ──────────────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  event.target.closest('.tab').classList.add('active');
+  document.getElementById('pane-'+id).classList.add('active');
+}
+
+// ── Views ─────────────────────────────────────────────────────────
+function accessTag(a) {
+  if(a==='public') return `<span class="tag tag-public">🌐 Público</span>`;
+  if(a==='premium') return `<span class="tag tag-premium">🔒 Premium</span>`;
+  return `<span class="tag tag-admin">🔑 Admin</span>`;
+}
+function chartLabel(c) {
+  return {line:'📈 Línea',bar:'📊 Barras',area:'🏔 Área',map:'🗺 Mapa',table:'📋 Tabla'}[c]||c;
+}
+
+function renderViews() {
+  const list = document.getElementById('viewList');
+  list.innerHTML = views.map(v=>`
+    <div class="view-item ${v.active?'':'inactive'}" id="vi-${v.id}">
+      <div class="toggle ${v.active?'on':'off'}" onclick="toggleView(${v.id})">
+        <div class="toggle-knob"></div>
+      </div>
+      <div class="view-info">
+        <div class="view-name">${v.name}</div>
+        <div class="view-tags">
+          <span class="tag tag-page">${v.page}</span>
+          <span class="tag tag-chart">${chartLabel(v.chart)}</span>
+          ${accessTag(v.access)}
+        </div>
+      </div>
+      <div class="view-btns">
+        <button class="btn-edit" onclick="editView(${v.id})">Editar</button>
+        <button class="btn-del" onclick="deleteView(${v.id})">✕</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('viewCount').textContent = views.length;
+}
+
+function toggleView(id) {
+  views = views.map(v=>v.id===id?{...v,active:!v.active}:v);
+  renderViews();
+}
+function deleteView(id) {
+  views = views.filter(v=>v.id!==id);
+  renderViews();
+}
+function editView(id) {
+  const v = views.find(x=>x.id===id);
+  editingId = id;
+  document.getElementById('dTitle').value = v.name;
+  document.getElementById('dPage').value = v.page;
+  document.getElementById('dIndicator').value = v.indicator;
+  builderState = {spatial:v.spatial, chart:v.chart, access:v.access};
+  syncBtnGroups();
+  document.getElementById('builderTitle').textContent = '✏️ Editar vista';
+  document.getElementById('builder').classList.add('open');
+  updatePreview();
+}
+function openBuilder() {
+  editingId = null;
+  document.getElementById('dTitle').value = '';
+  document.getElementById('dPage').value = 'Dashboard Principal';
+  document.getElementById('dIndicator').value = 'stunting';
+  builderState = {spatial:'national', chart:'line', access:'public'};
+  syncBtnGroups();
+  document.getElementById('builderTitle').textContent = '✨ Nueva vista';
+  document.getElementById('builder').classList.add('open');
+  updatePreview();
+}
+function closeBuilder() { document.getElementById('builder').classList.remove('open'); }
+function saveView() {
+  const title = document.getElementById('dTitle').value.trim();
+  if(!title) return;
+  const v = {
+    id: editingId || nextId++,
+    name: title,
+    indicator: document.getElementById('dIndicator').value,
+    chart: builderState.chart,
+    spatial: builderState.spatial,
+    page: document.getElementById('dPage').value,
+    access: builderState.access,
+    active: true
+  };
+  if(editingId) { views = views.map(x=>x.id===editingId?v:x); }
+  else { views = [...views, v]; }
+  closeBuilder(); renderViews();
+}
+
+function selSpatial(v,btn) { builderState.spatial=v; setActive(btn); updatePreview(); }
+function selChart(v,btn)   { builderState.chart=v;   setActive(btn); updatePreview(); }
+function selAccess(v,btn)  { builderState.access=v;  setActive(btn); }
+function setActive(btn) {
+  btn.closest('.btn-group').querySelectorAll('.btn-sel').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function syncBtnGroups() {
+  document.querySelectorAll('.btn-sel').forEach(b=>{
+    const txt = b.textContent.toLowerCase();
+    if(txt.includes('nacional')&&builderState.spatial==='national') b.classList.add('active');
+    else if(txt.includes('provincia')&&builderState.spatial==='province') b.classList.add('active');
+    else if(txt.includes('distrito')&&builderState.spatial==='district') b.classList.add('active');
+    else if((txt.includes('línea')||txt.includes('linea'))&&builderState.chart==='line') b.classList.add('active');
+    else if(txt.includes('barras')&&builderState.chart==='bar') b.classList.add('active');
+    else if(txt.includes('área')&&builderState.chart==='area') b.classList.add('active');
+    else if(txt.includes('mapa')&&builderState.chart==='map') b.classList.add('active');
+    else if(txt.includes('tabla')&&builderState.chart==='table') b.classList.add('active');
+    else if(txt.includes('público')&&builderState.access==='public') b.classList.add('active');
+    else if(txt.includes('premium')&&builderState.access==='premium') b.classList.add('active');
+    else if(txt.includes('admin')&&builderState.access==='admin') b.classList.add('active');
+    else b.classList.remove('active');
+  });
+}
+
+// Preview data
+const PREV_DATA = {
+  stunting:    {nat:[47.3,43.1,38.7,36.4,32.9], prov:[44.8,43.6,41.2,38.1,37.9,33.2,31.7], yrs:[2008,2011,2015,2019,2022]},
+  anemia_u5:   {nat:[71.2,68.4,66.1,65.3,64.2], prov:[72.1,74.3,69.8,67.2,65.4,61.2,59.8], yrs:[2008,2011,2015,2019,2022]},
+  insec_sev:   {nat:[22.1,20.8,22.4,18.2,18.2], prov:[17.2,28.4,22.1,19.8,14.6,12.3,11.2], yrs:[2017,2018,2019,2021,2022]},
+  diet_div:    {nat:[28.3,30.1,32.7,35.2,38.4], prov:[24.1,21.8,27.3,25.4,29.8,34.2,36.1], yrs:[2014,2016,2018,2020,2022]},
+};
+const PROV_NAMES = ["Zambézia","Cabo D.","Nampula","Tete","Niassa","Sofala","Manica"];
+
+function updatePreview() {
+  const ind = document.getElementById('dIndicator')?.value || 'stunting';
+  const d = PREV_DATA[ind] || PREV_DATA.stunting;
+  const title = document.getElementById('dTitle')?.value || '';
+  const isNat = builderState.spatial === 'national';
+  let html = title ? `<div style="font-size:11px;font-weight:600;margin-bottom:8px;color:#e6edf3">${title}</div>` : '';
+
+  if(builderState.chart === 'table') {
+    const rows = isNat
+      ? d.yrs.map((y,i)=>`<tr><td>${y}</td><td style="color:#3fb950">${d.nat[i]}%</td></tr>`).join('')
+      : d.prov.slice(0,5).map((v,i)=>`<tr><td>${PROV_NAMES[i]}</td><td style="color:#3fb950">${v}%</td></tr>`).join('');
+    html += `<table class="mini-table"><thead><tr><th>${isNat?'Año':'Provincia'}</th><th>Valor</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } else if(builderState.chart === 'map') {
+    html += `<div style="text-align:center;padding:16px;color:#6e7f8f;font-size:10px"><div style="font-size:22px;margin-bottom:6px">🗺</div>Mapa coroplético · GeoJSON en producción<br><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:8px">${d.prov.slice(0,5).map((v,i)=>`<span style="background:${chorColor(v)};border-radius:3px;padding:2px 7px;font-size:9px;color:#fff">${PROV_NAMES[i]}: ${v}%</span>`).join('')}</div></div>`;
+  } else if(builderState.chart === 'bar') {
+    const data = isNat ? d.yrs.map((y,i)=>({n:String(y),v:d.nat[i]})) : d.prov.map((v,i)=>({n:PROV_NAMES[i],v}));
+    const max = Math.max(...data.map(x=>x.v));
+    html += `<div class="mini-bars">${data.slice(0,6).map(row=>`
+      <div class="mini-bar-row">
+        <span class="mini-bar-lbl">${row.n}</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${(row.v/max*100).toFixed(0)}%;background:${chorColor(row.v)}"></div></div>
+        <span class="mini-bar-val">${row.v}%</span>
+      </div>`).join('')}</div>`;
+  } else {
+    // line or area
+    const vals = isNat ? d.nat : d.prov;
+    const max = Math.max(...vals)+5; const min = Math.min(...vals)-5;
+    const H = 50;
+    html += `<div class="mini-line">${vals.map(v=>`
+      <div class="mini-bar-v" style="height:${((v-min)/(max-min)*H).toFixed(0)}px;opacity:${builderState.chart==='area'?'0.7':'1'}"></div>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;font-size:8px;color:#6e7f8f;margin-top:3px">${(isNat?d.yrs:PROV_NAMES.slice(0,vals.length)).map(l=>`<span>${l}</span>`).join('')}</div>`;
+  }
+  document.getElementById('previewContent').innerHTML = html;
+}
+
+function chorColor(v) {
+  if(v>42) return "#f85149";
+  if(v>36) return "#d29922";
+  if(v>28) return "#3fb950";
+  return "#58a6ff";
+}
+
+// ── Ingest ────────────────────────────────────────────────────────
+let ingestStep = 'idle';
+
+const MAPPINGS = [
+  {col:'stunting_pct', indicator:'Desnutrición crónica (Stunting)'},
+  {col:'wasting_pct', indicator:'Desnutrición aguda (Wasting)'},
+  {col:'anemia_u5_pct', indicator:'Anemia menores 5 años'},
+  {col:'inseg_sev_pct', indicator:'Inseg. alimentaria severa'},
+  {col:'inseg_mod_pct', indicator:'Inseg. alimentaria moderada'},
+];
+
+function startIngest() {
+  const box = document.getElementById('ingestContent');
+  box.innerHTML = `<div style="text-align:center;padding:28px"><div style="font-size:24px;margin-bottom:10px">⬆️</div><div style="font-size:12px">Subiendo archivo...</div></div>`;
+  setTimeout(()=>{
+    box.innerHTML = `<div style="text-align:center;padding:28px"><div style="font-size:24px;margin-bottom:10px">🤖</div><div style="font-size:12px;margin-bottom:6px">Analizando estructura con IA...</div><div style="color:#6e7f8f;font-size:10px">Detectando columnas · Identificando indicadores · Validando valores</div><div class="loader" style="margin-top:12px"><div class="ldot"></div><div class="ldot"></div><div class="ldot"></div></div></div>`;
+    setTimeout(()=>showPreview(box), 1800);
+  }, 900);
+}
+
+function showPreview(box) {
+  box.innerHTML = `
+    <div class="alert"><span>✅</span><span>IA detectó 11 filas y 7 columnas. Mapeo automático completado.</span></div>
+    <div style="color:#6e7f8f;font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Mapeo de columnas detectado</div>
+    <div class="mapping-list">
+      ${MAPPINGS.map(m=>`
+        <div class="mapping-row">
+          <span class="map-col">${m.col}</span>
+          <span class="map-arrow">→</span>
+          <select class="map-select"><option selected>${m.indicator}</option></select>
+          <span class="auto-badge">auto</span>
+        </div>`).join('')}
+    </div>
+    <div class="preview-table" style="margin-bottom:14px">
+      <div class="preview-table-title">Previsualización · 11 registros</div>
+      <table class="mini-table">
+        <thead><tr><th>provincia</th><th>año</th><th>stunting_pct</th><th>anemia_u5_pct</th><th>inseg_sev_pct</th></tr></thead>
+        <tbody>
+          <tr><td>Niassa</td><td>2023</td><td>36.8</td><td>70.2</td><td>16.8</td></tr>
+          <tr><td>Cabo Delgado</td><td>2023</td><td>42.9</td><td>73.1</td><td>27.1</td></tr>
+          <tr><td>Nampula</td><td>2023</td><td>40.4</td><td>68.9</td><td>21.4</td></tr>
+          <tr><td colspan="5" style="color:#6e7f8f;font-style:italic">... 8 filas más</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-cancel" style="flex:1" onclick="resetIngest()">Cancelar</button>
+      <button class="btn-publish" style="flex:2" onclick="publishDataset()">Incorporar a la base de datos →</button>
+    </div>`;
+}
+
+function publishDataset() {
+  const box = document.getElementById('ingestContent');
+  box.innerHTML = `
+    <div style="padding:16px">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:22px;margin-bottom:6px">⚙️</div>
+        <div style="font-size:12px;margin-bottom:4px">Incorporando datos...</div>
+        <div style="color:#6e7f8f;font-size:10px">Normalizando · Validando · Insertando en BD</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+        <div class="progress-labels">
+          <span id="progPct" style="color:#6e7f8f">0% completado</span>
+          <span id="progRec" style="color:#3fb950;font-family:monospace">0 registros</span>
+        </div>
+      </div>
+    </div>`;
+  let p = 0;
+  const iv = setInterval(()=>{
+    p += Math.random()*15;
+    if(p>=100) { p=100; clearInterval(iv); setTimeout(showSuccess, 300); }
+    document.getElementById('progFill').style.width = p.toFixed(0)+'%';
+    document.getElementById('progPct').textContent = p.toFixed(0)+'% completado';
+    document.getElementById('progRec').textContent = Math.round(p/100*55)+' registros';
+  }, 120);
+}
+
+function showSuccess() {
+  document.getElementById('ingestContent').innerHTML = `
+    <div class="success-box">
+      <div class="success-icon">✅</div>
+      <div class="success-title">Dataset incorporado con éxito</div>
+      <div class="success-sub">55 nuevos registros añadidos a la base de datos<br>5 indicadores actualizados · Disponible inmediatamente en vistas</div>
+      <div class="success-btns">
+        <button class="btn-reset" onclick="resetIngest()">Incorporar otro</button>
+        <button class="btn-goto" onclick="showTabById('views')">Crear vistas con estos datos →</button>
+      </div>
+    </div>`;
+}
+
+function resetIngest() {
+  document.getElementById('ingestContent').innerHTML = `
+    <div class="drop-zone">
+      <div class="drop-icon">📁</div>
+      <div class="drop-text">Arrastra tu archivo Excel o CSV aquí</div>
+      <div class="drop-sub">o usa el archivo de ejemplo para la demo</div>
+      <button class="btn-demo" onclick="startIngest()">📄 Usar archivo de ejemplo (ENSAN 2023)</button>
+    </div>
+    <div class="preview-table">
+      <div class="preview-table-title">Vista previa del archivo de ejemplo</div>
+      <table class="mini-table">
+        <thead><tr><th>provincia</th><th>año</th><th>stunting_pct</th><th>wasting_pct</th><th>anemia_u5_pct</th><th>inseg_sev_pct</th></tr></thead>
+        <tbody>
+          <tr><td>Niassa</td><td>2023</td><td>36.8</td><td>4.1</td><td>70.2</td><td>16.8</td></tr>
+          <tr><td>Cabo Delgado</td><td>2023</td><td>42.9</td><td>7.1</td><td>73.1</td><td>27.1</td></tr>
+          <tr><td>Nampula</td><td>2023</td><td>40.4</td><td>5.8</td><td>68.9</td><td>21.4</td></tr>
+          <tr><td colspan="6" style="color:#6e7f8f;font-style:italic">... 8 filas más</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function showTabById(id) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const ids=['views','datasets','audit','users'];
+    t.classList.toggle('active', ids[i]===id);
+  });
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+id).classList.add('active');
+}
+
+// ── Users ─────────────────────────────────────────────────────────
+function renderUsers() {
+  document.getElementById('userList').innerHTML = USERS.map((u,i)=>`
+    <div class="user-item">
+      <div class="user-avatar">🏢</div>
+      <div class="user-info">
+        <div class="user-name">${u.name}</div>
+        <div class="user-meta">${u.email} · ${u.seats} usuario${u.seats>1?'s':''} · desde ${u.since}</div>
+      </div>
+      <span class="plan-badge ${u.plan==='inst'?'plan-inst':'plan-std'}">${u.plan==='inst'?'Institucional':'Standard'}</span>
+      <div class="toggle ${u.active?'on':'off'}" onclick="toggleUser(${i})"><div class="toggle-knob"></div></div>
+    </div>`).join('');
+}
+
+function toggleUser(i) {
+  USERS[i].active = !USERS[i].active;
+  renderUsers();
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+renderViews();
+renderUsers();
+updatePreview();
+</script>
+</body>
+</html>

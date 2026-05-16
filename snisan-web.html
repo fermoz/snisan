@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SNISAN · Food & Nutrition Security Platform · Mozambique</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:       #f7f5f0;
+    --bg2:      #ffffff;
+    --bg3:      #f0ede6;
+    --panel:    #ffffff;
+    --border:   #e2ddd5;
+    --border2:  #ccc7bc;
+    --green:    #1e7a38;
+    --green-lt: #e8f4ec;
+    --green-md: #2ea84a;
+    --red:      #c0261d;
+    --red-lt:   #fdf0ef;
+    --amber:    #a06010;
+    --amber-lt: #fdf5e8;
+    --blue:     #1a5fa8;
+    --blue-lt:  #eaf2fb;
+    --text:     #1a1a1a;
+    --muted:    #6b6560;
+    --muted2:   #4a4540;
+    --serif:    'Lora', Georgia, serif;
+    --mono:     'IBM Plex Mono', 'Courier New', monospace;
+    --sans:     'Plus Jakarta Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); overflow-x: hidden; }
+
+  /* ── Logo ── */
+  .logo { font-family: var(--mono); font-weight: 500; font-size: 1.3rem; letter-spacing: 0.12em; color: var(--text); }
+  .logo .hi { color: var(--red); font-size: 1.55rem; }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; gap: 32px;
+    padding: 14px 52px;
+    background: rgba(247,245,240,0.92); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-links { display: flex; gap: 28px; margin-left: auto; align-items: center; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; transition: color 0.2s; }
+  nav a:hover { color: var(--green); }
+  .lang-btn {
+    background: transparent; border: 1px solid var(--border2); border-radius: 6px;
+    padding: 4px 11px; color: var(--muted); cursor: pointer;
+    font-family: var(--mono); font-size: 0.72rem; transition: all 0.2s;
+  }
+  .lang-btn.active { background: var(--green-lt); border-color: var(--green); color: var(--green); }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    padding: 130px 52px 90px; position: relative; overflow: hidden;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-accent {
+    position: absolute; top: 0; right: 0; width: 45%; height: 100%;
+    background: linear-gradient(135deg, var(--green-lt) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-lines {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0.04;
+    background-image: repeating-linear-gradient(0deg, var(--text) 0, var(--text) 1px, transparent 1px, transparent 60px);
+    pointer-events: none;
+  }
+  .hero-content { position: relative; max-width: 780px; }
+  .hero-eyebrow {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--green);
+    letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 28px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .hero-eyebrow::before { content: ''; display: block; width: 28px; height: 2px; background: var(--green); }
+  h1 {
+    font-family: var(--serif); font-size: clamp(2.8rem, 5.5vw, 5rem);
+    line-height: 1.08; color: var(--text); margin-bottom: 28px; font-weight: 600;
+  }
+  h1 em { font-style: italic; color: var(--muted); font-weight: 400; }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--muted2); line-height: 1.8; max-width: 560px;
+    margin-bottom: 44px;
+  }
+  .hero-sub strong { color: var(--text); font-weight: 600; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--green); border: none; border-radius: 8px;
+    padding: 13px 28px; color: #fff; font-family: var(--sans); font-size: 0.9rem;
+    font-weight: 700; cursor: pointer; text-decoration: none; transition: all 0.2s;
+    letter-spacing: 0.02em; display: inline-block;
+  }
+  .btn-primary:hover { background: var(--green-md); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(30,122,56,0.25); }
+  .btn-outline {
+    background: transparent; border: 1.5px solid var(--border2); border-radius: 8px;
+    padding: 13px 28px; color: var(--muted2); font-family: var(--sans); font-size: 0.9rem;
+    font-weight: 600; cursor: pointer; text-decoration: none; transition: all 0.2s; display: inline-block;
+  }
+  .btn-outline:hover { border-color: var(--green); color: var(--green); }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .stat-item { padding: 28px 36px; border-right: 1px solid var(--border); }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-family: var(--mono); font-size: 2.1rem; color: var(--green); font-weight: 500; margin-bottom: 5px; }
+  .stat-num.red { color: var(--red); }
+  .stat-label { font-size: 0.77rem; color: var(--muted); line-height: 1.45; }
+
+  /* ── Section ── */
+  section { padding: 96px 52px; }
+  section.alt { background: var(--bg3); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  section.white { background: var(--bg2); border-top: 1px solid var(--border); }
+  .section-label {
+    font-family: var(--mono); font-size: 0.67rem; color: var(--green);
+    letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::before { content: ''; display: block; width: 20px; height: 2px; background: var(--green); }
+  .section-label.red-lbl { color: var(--red); }
+  .section-label.red-lbl::before { background: var(--red); }
+  h2 { font-family: var(--serif); font-size: clamp(1.9rem, 3.5vw, 3rem); font-weight: 600; line-height: 1.15; margin-bottom: 18px; }
+  h2 em { font-style: italic; color: var(--muted); font-weight: 400; }
+  .section-intro { font-size: 1rem; color: var(--muted2); line-height: 1.8; max-width: 640px; margin-bottom: 56px; }
+
+  /* ── Layout grids ── */
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; align-items: start; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .four-col  { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 26px;
+  }
+  .card-icon { font-size: 1.7rem; margin-bottom: 14px; }
+  .card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 9px; color: var(--text); }
+  .card p { font-size: 0.83rem; color: var(--muted2); line-height: 1.65; }
+  .card.g { border-left: 3px solid var(--green); background: var(--green-lt); }
+  .card.r { border-left: 3px solid var(--red);   background: var(--red-lt);   }
+  .card.a { border-left: 3px solid var(--amber);  background: var(--amber-lt); }
+  .card.b { border-left: 3px solid var(--blue);   background: var(--blue-lt);  }
+
+  /* ── Problem list ── */
+  .problem-list { display: flex; flex-direction: column; gap: 14px; }
+  .problem-item {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 16px 18px; background: var(--panel);
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .problem-num {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--red);
+    background: var(--red-lt); border-radius: 4px; padding: 2px 7px;
+    flex-shrink: 0; margin-top: 2px; border: 1px solid #f0c0bc;
+  }
+  .problem-item p { font-size: 0.84rem; color: var(--muted2); line-height: 1.65; }
+  .problem-item strong { color: var(--text); }
+
+  /* ── Architecture ── */
+  .arch-diagram {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 36px; font-family: var(--mono); font-size: 0.76rem;
+  }
+  .arch-layer {
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 14px 18px; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 16px;
+    background: var(--bg);
+  }
+  .arch-layer.green { border-color: #b6dfc2; background: var(--green-lt); }
+  .arch-layer.blue  { border-color: #b6cfe8; background: var(--blue-lt);  }
+  .arch-layer.amber { border-color: #e0c898; background: var(--amber-lt); }
+  .arch-layer.red   { border-color: #f0c0bc; background: var(--red-lt);   }
+  .arch-lbl { color: var(--muted); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; width: 72px; flex-shrink: 0; }
+  .arch-items { display: flex; gap: 7px; flex-wrap: wrap; }
+  .arch-chip {
+    background: rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 5px; padding: 3px 10px; font-size: 0.7rem; color: var(--text);
+  }
+  .arch-arrow { text-align: center; color: var(--muted); font-size: 0.9rem; margin: 3px 0; }
+
+  /* ── Pricing ── */
+  .pricing-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .pricing-card {
+    background: var(--panel); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .pricing-card.featured { border-color: var(--green); box-shadow: 0 4px 24px rgba(30,122,56,0.12); }
+  .pricing-tier { font-family: var(--mono); font-size: 0.67rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.15em; }
+  .pricing-price { font-family: var(--mono); font-size: 1.9rem; color: var(--text); font-weight: 500; }
+  .pricing-price span { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
+  .pricing-who { font-size: 0.8rem; color: var(--muted); }
+  .pricing-features { display: flex; flex-direction: column; gap: 7px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .pricing-feature { display: flex; gap: 8px; font-size: 0.79rem; color: var(--muted2); align-items: flex-start; line-height: 1.4; }
+  .pricing-feature::before { content: '✓'; color: var(--green); flex-shrink: 0; font-weight: 700; }
+  .pricing-feature.locked { color: var(--muted); }
+  .pricing-feature.locked::before { content: '—'; color: var(--border2); }
+
+  /* ── Timeline ── */
+  .timeline { display: flex; flex-direction: column; position: relative; }
+  .timeline::before { content: ''; position: absolute; left: 88px; top: 8px; bottom: 8px; width: 1px; background: var(--border); }
+  .timeline-item { display: flex; gap: 28px; align-items: flex-start; padding: 18px 0; }
+  .tl-phase { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); width: 88px; flex-shrink: 0; padding-top: 3px; text-align: right; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; margin-top: 4px; position: relative; z-index: 1; border: 2px solid var(--bg2); box-shadow: 0 0 0 2px var(--green); }
+  .tl-dot.done { background: var(--green); }
+  .tl-dot.future { background: var(--border2); box-shadow: 0 0 0 2px var(--border2); }
+  .tl-content h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 5px; }
+  .tl-content p { font-size: 0.8rem; color: var(--muted2); line-height: 1.55; }
+  .tl-weeks { font-family: var(--mono); font-size: 0.67rem; color: var(--amber); margin-top: 4px; }
+
+  /* ── Demo wrapper ── */
+  .demo-wrapper {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.1);
+  }
+  .demo-bar {
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    padding: 9px 16px; display: flex; align-items: center; gap: 6px;
+  }
+  .demo-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .demo-url {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+    margin-left: 10px; background: var(--panel); padding: 2px 12px;
+    border-radius: 20px; border: 1px solid var(--border);
+  }
+  .demo-iframe { width: 100%; height: 580px; border: none; display: block; }
+
+  /* ── Partners ── */
+  .partners { display: flex; gap: 12px; flex-wrap: wrap; }
+  .partner-chip {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 18px; font-size: 0.8rem;
+    color: var(--muted2); font-weight: 600;
+  }
+
+  /* ── Contact ── */
+  .contact-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 48px; display: flex; gap: 60px; align-items: center;
+  }
+  .contact-box h3 { font-family: var(--serif); font-size: 2rem; font-weight: 600; margin-bottom: 12px; line-height: 1.2; }
+  .contact-box p { color: var(--muted2); font-size: 0.87rem; line-height: 1.7; }
+  .contact-info { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .contact-row { display: flex; gap: 12px; align-items: flex-start; font-size: 0.82rem; }
+  .contact-row .lbl { color: var(--muted); font-family: var(--mono); font-size: 0.67rem; width: 55px; flex-shrink: 0; padding-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .contact-row .val { color: var(--text); }
+
+  /* ── Big logo display ── */
+  .logo-display {
+    font-family: var(--mono); font-size: 3.2rem; letter-spacing: 0.1em;
+    color: var(--text); line-height: 1; text-align: center;
+  }
+  .logo-display .hi { color: var(--red); font-size: 3.8rem; }
+
+  /* ── Breakeven box ── */
+  .breakeven {
+    background: var(--green-lt); border: 1px solid #b6dfc2;
+    border-radius: 12px; padding: 24px 32px;
+    display: flex; gap: 40px; align-items: center; margin-top: 36px;
+  }
+  .breakeven-num { font-family: var(--mono); font-size: 2.2rem; color: var(--green); font-weight: 500; white-space: nowrap; }
+  .breakeven-num span { font-size: 0.9rem; color: var(--muted); font-weight: 400; }
+  .breakeven p { font-size: 0.84rem; color: var(--muted2); line-height: 1.7; }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid var(--border); padding: 24px 52px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg3);
+  }
+  footer p { font-size: 0.73rem; color: var(--muted); font-family: var(--mono); }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-up { animation: fadeUp 0.65s ease both; }
+  .d1 { animation-delay: 0.1s; } .d2 { animation-delay: 0.2s; } .d3 { animation-delay: 0.3s; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── Lang ── */
+  [data-lang="pt"] .en { display: none; }
+  [data-lang="en"] .pt { display: none; }
+</style>
+</head>
+<body data-lang="en">
+
+<!-- NAV -->
+<nav>
+  <div class="logo">SN<span class="hi">I</span>S<span class="hi">A</span>N</div>
+  <div class="nav-links">
+    <a href="#concept"><span class="en">Concept Note</span><span class="pt">Nota Conceito</span></a>
+    <a href="#architecture"><span class="en">Architecture</span><span class="pt">Arquitectura</span></a>
+    <a href="#frontend"><span class="en">Frontend Demo</span><span class="pt">Demo Frontend</span></a>
+    <a href="#backend"><span class="en">Admin Panel</span><span class="pt">Painel Admin</span></a>
+    <a href="#contact"><span class="en">Contact</span><span class="pt">Contacto</span></a>
+    <button class="lang-btn active" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('pt')">PT</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-accent"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow fade-up"><span class="en">Mozambique · Food & Nutrition Security</span><span class="pt">Moçambique · Segurança Alimentar e Nutricional</span></div>
+    <h1 class="fade-up d1">
+      <span class="en">Transforming nutrition data <em>into actionable policy</em></span>
+      <span class="pt">Transformando dados nutricionais <em>em políticas eficazes</em></span>
+    </h1>
+    <p class="hero-sub fade-up d2">
+      <span class="en"><strong>SNISAN</strong> is an AI-powered intelligence platform for Mozambique's National Food and Nutrition Security System — making data accessible, analysable and actionable for governments, UN agencies and NGOs.</span>
+      <span class="pt"><strong>SNISAN</strong> é uma plataforma de inteligência baseada em IA para o Sistema Nacional de Segurança Alimentar e Nutricional de Moçambique — tornando os dados acessíveis, analisáveis e accionáveis para governos, agências da ONU e ONGs.</span>
+    </p>
+    <div class="hero-ctas fade-up d3">
+      <a href="#concept" class="btn-primary en">Read Concept Note →</a>
+      <a href="#concept" class="btn-primary pt">Ler Nota Conceito →</a>
+      <a href="#frontend" class="btn-outline en">See Live Demo</a>
+      <a href="#frontend" class="btn-outline pt">Ver Demo</a>
+    </div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num red">32.9%</div>
+    <div class="stat-label en">Children under 5 with chronic malnutrition (stunting) · ENSAN 2022</div>
+    <div class="stat-label pt">Crianças menores de 5 anos com desnutrição crónica · ENSAN 2022</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">11</div>
+    <div class="stat-label en">Provinces · 154 districts covered at full spatial resolution</div>
+    <div class="stat-label pt">Províncias · 154 distritos com resolução espacial completa</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">9+</div>
+    <div class="stat-label en">Core nutrition indicators tracked across ENSAN, IOF and DHS surveys</div>
+    <div class="stat-label pt">Indicadores nutricionais monitorizados nos inquéritos ENSAN, IOF e DHS</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num">5+</div>
+    <div class="stat-label en">UN agencies and NGOs as target institutional subscribers</div>
+    <div class="stat-label pt">Agências ONU e ONGs como subscritores institucionais alvo</div>
+  </div>
+</div>
+
+<!-- CONCEPT NOTE -->
+<section id="concept" class="white">
+  <div class="section-label en">01 · Concept Note</div>
+  <div class="section-label pt">01 · Nota Conceito</div>
+  <h2 class="en">The problem <em>we are solving</em></h2>
+  <h2 class="pt">O problema <em>que resolvemos</em></h2>
+  <p class="section-intro en">Mozambique generates substantial nutrition and food security data through national surveys — but that data remains locked in spreadsheets, PDF reports and institutional silos, inaccessible to the analysts and decision-makers who need it most.</p>
+  <p class="section-intro pt">Moçambique gera dados substanciais de nutrição e segurança alimentar — mas esses dados permanecem bloqueados em folhas de cálculo, relatórios PDF e silos institucionais, inacessíveis para os analistas e decisores que mais precisam deles.</p>
+
+  <div class="two-col">
+    <div class="problem-list">
+      <div class="problem-item">
+        <span class="problem-num">01</span>
+        <p class="en"><strong>Data fragmentation.</strong> ENSAN, IOF, DHS and routine data live in separate Excel files with inconsistent formats, updated irregularly and not cross-referenced.</p>
+        <p class="pt"><strong>Fragmentação de dados.</strong> ENSAN, IOF, DHS e dados de rotina vivem em ficheiros Excel separados, com formatos inconsistentes e sem cruzamento entre si.</p>
+      </div>
+      <div class="problem-item">
+        <span class="problem-num">02</span>
+        <p class="en"><strong>No analytical interface.</strong> Extracting a simple provincial comparison requires hours of manual work in Excel — or a dedicated analyst. Most partner organisations lack both.</p>
+        <p class="pt"><strong>Sem interface analítica.</strong> Extrair uma simples comparação provincial requer horas de trabalho manual no Excel — ou um analista dedicado. A maioria das organizações parceiras carece de ambos.</p>
+      </div>
+      <div class="problem-item">
+        <span class="problem-num">03</span>
+        <p class="en"><strong>Inaccessible to the public.</strong> Citizens, journalists and local NGOs have no structured access to official nutrition data produced with public funds.</p>
+        <p class="pt"><strong>Inacessível ao público.</strong> Cidadãos, jornalistas e ONGs locais não têm acesso estruturado aos dados oficiais de nutrição produzidos com fundos públicos.</p>
+      </div>
+      <div class="problem-item">
+        <span class="problem-num">04</span>
+        <p class="en"><strong>No predictive capacity.</strong> SETSAN lacks tools to model scenarios or project indicators — limiting their ability to anticipate crises and design evidence-based interventions.</p>
+        <p class="pt"><strong>Sem capacidade preditiva.</strong> O SETSAN carece de ferramentas para modelar cenários ou projectar indicadores — limitando a capacidade de antecipar crises e desenhar intervenções baseadas em evidências.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card g">
+        <div class="card-icon">🤖</div>
+        <h3 class="en">AI-powered natural language queries</h3>
+        <h3 class="pt">Consultas em linguagem natural com IA</h3>
+        <p class="en">Ask questions about nutrition data in plain English or Portuguese. The system generates SQL, queries the database, and returns charts, maps and tables automatically.</p>
+        <p class="pt">Faça perguntas sobre dados nutricionais em inglês ou português. O sistema gera SQL, consulta a base de dados e devolve gráficos, mapas e tabelas automaticamente.</p>
+      </div>
+      <div class="card r">
+        <div class="card-icon">📂</div>
+        <h3 class="en">Automated data ingestion</h3>
+        <h3 class="pt">Ingestão automática de dados</h3>
+        <p class="en">SETSAN uploads Excel or PDF reports. Claude AI extracts, normalises and maps indicators automatically — no technical staff required for data entry.</p>
+        <p class="pt">O SETSAN carrega ficheiros Excel ou PDF. A IA Claude extrai, normaliza e mapeia indicadores automaticamente — sem pessoal técnico para entrada de dados.</p>
+      </div>
+      <div class="card a">
+        <div class="card-icon">🗺</div>
+        <h3 class="en">Spatial visualisation at province & district level</h3>
+        <h3 class="pt">Visualização espacial ao nível provincial e distrital</h3>
+        <p class="en">Interactive choropleth maps auto-generated from query results, alongside charts, tables and KPI cards — in a split-panel interface.</p>
+        <p class="pt">Mapas coropléticos interactivos gerados automaticamente a partir dos resultados das consultas, juntamente com gráficos, tabelas e cartões KPI.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture" class="alt">
+  <div class="section-label en">02 · Technical Architecture</div>
+  <div class="section-label pt">02 · Arquitectura Técnica</div>
+  <h2 class="en">Built to <em>scale with the data</em></h2>
+  <h2 class="pt">Construída para <em>escalar com os dados</em></h2>
+  <p class="section-intro en">A modern cloud-hosted stack with clear separation between the SETSAN-controlled data layer and the AI-powered analytical layer. Data sovereignty is maintained through formal data custody agreements and a full audit trail.</p>
+  <p class="section-intro pt">Uma stack moderna alojada na nuvem com separação clara entre a camada de dados controlada pelo SETSAN e a camada analítica baseada em IA. A soberania dos dados é mantida através de acordos formais de custódia e um registo de auditoria completo.</p>
+
+  <div class="arch-diagram">
+    <div class="arch-layer green">
+      <span class="arch-lbl">Users</span>
+      <div class="arch-items">
+        <span class="arch-chip">🌐 Public (free)</span>
+        <span class="arch-chip">🔒 NGOs / UN agencies (subscription)</span>
+        <span class="arch-chip">🔑 SETSAN Admin</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer blue">
+      <span class="arch-lbl">Frontend</span>
+      <div class="arch-items">
+        <span class="arch-chip">Next.js 14</span>
+        <span class="arch-chip">AI Chat (split panel)</span>
+        <span class="arch-chip">Dashboards</span>
+        <span class="arch-chip">Prediction module</span>
+        <span class="arch-chip">Leaflet maps · GeoJSON</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer amber">
+      <span class="arch-lbl">AI layer</span>
+      <div class="arch-items">
+        <span class="arch-chip">Claude API · Text-to-SQL</span>
+        <span class="arch-chip">PDF / Excel extraction</span>
+        <span class="arch-chip">Natural language responses</span>
+        <span class="arch-chip">Auto viz selection</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↕</div>
+    <div class="arch-layer">
+      <span class="arch-lbl">Backend</span>
+      <div class="arch-items">
+        <span class="arch-chip">Node.js API</span>
+        <span class="arch-chip">PostgreSQL</span>
+        <span class="arch-chip">NextAuth.js (roles)</span>
+        <span class="arch-chip">Stripe</span>
+        <span class="arch-chip">Audit log</span>
+      </div>
+    </div>
+    <div class="arch-arrow">↕ periodic sync</div>
+    <div class="arch-layer red">
+      <span class="arch-lbl">SETSAN</span>
+      <div class="arch-items">
+        <span class="arch-chip">Source datasets (Excel / PDF)</span>
+        <span class="arch-chip">Data validation authority</span>
+        <span class="arch-chip">Publication control</span>
+        <span class="arch-chip">Audit rights</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:28px;" class="three-col">
+    <div class="card b">
+      <div class="card-icon">🔒</div>
+      <h3 class="en">Data sovereignty</h3>
+      <h3 class="pt">Soberania dos dados</h3>
+      <p class="en">SETSAN controls what is published and to whom. Full audit trail. Formal data custody agreement. Right to audit at any time.</p>
+      <p class="pt">O SETSAN controla o que é publicado e para quem. Registo completo de acessos. Acordo formal de custódia. Direito de auditoria a qualquer momento.</p>
+    </div>
+    <div class="card g">
+      <div class="card-icon">⚡</div>
+      <h3 class="en">Zero downtime dependency</h3>
+      <h3 class="pt">Sem dependência de conectividade</h3>
+      <p class="en">Data is synchronised to cloud. The platform operates independently of Mozambique's connectivity — periodic sync, always-on availability.</p>
+      <p class="pt">Os dados são sincronizados para a nuvem. A plataforma opera independentemente da conectividade de Moçambique — disponibilidade permanente.</p>
+    </div>
+    <div class="card a">
+      <div class="card-icon">📡</div>
+      <h3 class="en">Extensible data model</h3>
+      <h3 class="pt">Modelo de dados extensível</h3>
+      <p class="en">Designed to incorporate satellite data (NDVI, soil moisture), routine institutional data and future survey rounds without schema changes.</p>
+      <p class="pt">Concebido para incorporar dados de satélite (NDVI, humidade do solo), dados de rotina e futuras rondas de inquéritos sem alterações de esquema.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BUSINESS MODEL -->
+<section id="business" class="white">
+  <div class="section-label en">03 · Business Model</div>
+  <div class="section-label pt">03 · Modelo de Negócio</div>
+  <h2 class="en">Sustainable <em>without donor funding</em></h2>
+  <h2 class="pt">Sustentável <em>sem financiamento de doadores</em></h2>
+  <p class="section-intro en">SNISAN operates on a freemium model. SETSAN and the general public access the platform at no cost. UN agencies and NGOs — who derive direct operational value — pay a monthly institutional subscription.</p>
+  <p class="section-intro pt">O SNISAN opera num modelo freemium. O SETSAN e o público em geral acedem sem custos. As agências da ONU e as ONGs — que derivam valor operacional directo — pagam uma subscrição institucional mensal.</p>
+
+  <div class="pricing-cards">
+    <div class="pricing-card">
+      <div class="pricing-tier en">Public Access</div>
+      <div class="pricing-tier pt">Acesso Público</div>
+      <div class="pricing-price">€0 <span class="en">/ month</span><span class="pt">/ mês</span></div>
+      <div class="pricing-who en">General public · SETSAN · Government</div>
+      <div class="pricing-who pt">Público geral · SETSAN · Governo</div>
+      <div class="pricing-features">
+        <div class="pricing-feature en">National dashboards & charts</div>
+        <div class="pricing-feature pt">Dashboards e gráficos nacionais</div>
+        <div class="pricing-feature en">Basic maps</div>
+        <div class="pricing-feature pt">Mapas básicos</div>
+        <div class="pricing-feature en">SETSAN admin panel</div>
+        <div class="pricing-feature pt">Painel admin SETSAN</div>
+        <div class="pricing-feature locked en">AI chat queries</div>
+        <div class="pricing-feature locked pt">Consultas via chat IA</div>
+        <div class="pricing-feature locked en">Data export</div>
+        <div class="pricing-feature locked pt">Exportação de dados</div>
+      </div>
+    </div>
+    <div class="pricing-card featured">
+      <div class="pricing-tier en">Standard · NGOs</div>
+      <div class="pricing-tier pt">Standard · ONGs</div>
+      <div class="pricing-price">€400–700 <span class="en">/ month</span><span class="pt">/ mês</span></div>
+      <div class="pricing-who en">International NGOs · GIZ · Bilateral agencies</div>
+      <div class="pricing-who pt">ONGs internacionais · GIZ · Agências bilaterais</div>
+      <div class="pricing-features">
+        <div class="pricing-feature en">Everything in Public</div>
+        <div class="pricing-feature pt">Tudo do nível Público</div>
+        <div class="pricing-feature en">AI chat with rich visualisations</div>
+        <div class="pricing-feature pt">Chat IA com visualizações ricas</div>
+        <div class="pricing-feature en">Provincial & district breakdown</div>
+        <div class="pricing-feature pt">Desagregação provincial e distrital</div>
+        <div class="pricing-feature en">CSV / Excel data export</div>
+        <div class="pricing-feature pt">Exportação CSV / Excel</div>
+        <div class="pricing-feature locked en">Prediction module</div>
+        <div class="pricing-feature locked pt">Módulo de predição</div>
+      </div>
+    </div>
+    <div class="pricing-card">
+      <div class="pricing-tier en">Institutional · UN</div>
+      <div class="pricing-tier pt">Institucional · ONU</div>
+      <div class="pricing-price">€800–1500 <span class="en">/ month</span><span class="pt">/ mês</span></div>
+      <div class="pricing-who en">WFP · FAO · UNICEF · IFAD</div>
+      <div class="pricing-who pt">PMA · FAO · UNICEF · IFAD</div>
+      <div class="pricing-features">
+        <div class="pricing-feature en">Everything in Standard</div>
+        <div class="pricing-feature pt">Tudo do nível Standard</div>
+        <div class="pricing-feature en">Prediction & scenario modelling</div>
+        <div class="pricing-feature pt">Predição e modelação de cenários</div>
+        <div class="pricing-feature en">API access for own systems</div>
+        <div class="pricing-feature pt">Acesso API para sistemas próprios</div>
+        <div class="pricing-feature en">Multiple user seats</div>
+        <div class="pricing-feature pt">Múltiplos utilizadores</div>
+        <div class="pricing-feature en">Priority support & custom reports</div>
+        <div class="pricing-feature pt">Suporte prioritário e relatórios personalizados</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="breakeven">
+    <div>
+      <div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:6px;" class="en">Break-even estimate</div>
+      <div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:6px;" class="pt">Estimativa de ponto de equilíbrio</div>
+      <div class="breakeven-num">3–4 <span class="en">subscribers</span><span class="pt">subscritores</span></div>
+    </div>
+    <p class="en">With WFP, FAO and UNICEF Mozambique as institutional subscribers at the mid-range price point, the platform covers operational costs and generates sustainable income — with no development costs charged to SETSAN.</p>
+    <p class="pt">Com PMA, FAO e UNICEF Moçambique como subscritores institucionais ao preço médio, a plataforma cobre os custos operacionais e gera rendimento sustentável — sem custos de desenvolvimento cobrados ao SETSAN.</p>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap" class="alt">
+  <div class="section-label en">04 · Roadmap</div>
+  <div class="section-label pt">04 · Roteiro</div>
+  <h2 class="en">From MVP <em>to full platform</em></h2>
+  <h2 class="pt">Do MVP <em>à plataforma completa</em></h2>
+  <p class="section-intro en">Working at 4 hours per day, a functional MVP ready for institutional demonstration can be delivered in 4–5 months.</p>
+  <p class="section-intro pt">Trabalhando 4 horas por dia, um MVP funcional pronto para demonstração institucional pode ser entregue em 4–5 meses.</p>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <span class="tl-phase en">Now</span><span class="tl-phase pt">Agora</span>
+      <span class="tl-dot done"></span>
+      <div class="tl-content">
+        <h4 class="en">Prototype & concept validation</h4>
+        <h4 class="pt">Protótipo e validação de conceito</h4>
+        <p class="en">AI chat with rich visualisations, admin panel with view builder and dataset ingestion pipeline — ready to demonstrate to institutional partners.</p>
+        <p class="pt">Chat IA com visualizações ricas, painel de administração com construtor de vistas e pipeline de ingestão — pronto para demonstrar a parceiros institucionais.</p>
+        <div class="tl-weeks en">✓ Complete — see demos below</div>
+        <div class="tl-weeks pt">✓ Concluído — ver demos abaixo</div>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <span class="tl-phase">M 1–2</span>
+      <span class="tl-dot future"></span>
+      <div class="tl-content">
+        <h4 class="en">Foundation: database + auth + real data</h4>
+        <h4 class="pt">Fundação: base de dados + autenticação + dados reais</h4>
+        <p class="en">PostgreSQL schema, role-based authentication, ENSAN/DHS data ingested and normalised, basic dashboards live with real numbers.</p>
+        <p class="pt">Esquema PostgreSQL, autenticação baseada em papéis, dados ENSAN/DHS ingeridos e normalizados, dashboards básicos com dados reais.</p>
+        <div class="tl-weeks">~6 weeks</div>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <span class="tl-phase">M 3</span>
+      <span class="tl-dot future"></span>
+      <div class="tl-content">
+        <h4 class="en">AI chat + real maps</h4>
+        <h4 class="pt">Chat IA + mapas reais</h4>
+        <p class="en">Text-to-SQL against real data, Leaflet GeoJSON maps at provincial and district level, split-panel interface production-ready.</p>
+        <p class="pt">Text-to-SQL contra dados reais, mapas Leaflet GeoJSON ao nível provincial e distrital, interface de painel dividido pronta para produção.</p>
+        <div class="tl-weeks">~4 weeks</div>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <span class="tl-phase">M 4</span>
+      <span class="tl-dot future"></span>
+      <div class="tl-content">
+        <h4 class="en">Prediction module + full admin panel</h4>
+        <h4 class="pt">Módulo de predição + painel admin completo</h4>
+        <p class="en">Pre-trained model with parameter sliders, SETSAN view builder live, dataset ingestion pipeline production-ready.</p>
+        <p class="pt">Modelo pré-treinado com sliders de parâmetros, construtor de vistas SETSAN em funcionamento, pipeline de ingestão pronto para produção.</p>
+        <div class="tl-weeks">~4 weeks</div>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <span class="tl-phase">M 5</span>
+      <span class="tl-dot future"></span>
+      <div class="tl-content">
+        <h4 class="en">Payments + public launch</h4>
+        <h4 class="pt">Pagamentos + lançamento público</h4>
+        <p class="en">Stripe subscription integration, onboarding flow, first institutional subscribers onboarded, public launch.</p>
+        <p class="pt">Integração de subscrições Stripe, fluxo de onboarding, primeiros subscritores institucionais, lançamento público.</p>
+        <div class="tl-weeks">~2 weeks</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FRONTEND DEMO -->
+<section id="frontend" class="white">
+  <div class="section-label en">05 · Frontend Demo</div>
+  <div class="section-label pt">05 · Demo Frontend</div>
+  <h2 class="en">The analyst <em>interface</em></h2>
+  <h2 class="pt">A interface <em>do analista</em></h2>
+  <p class="section-intro en">Ask any question about food security and nutrition data. The AI generates the query, retrieves results and renders charts, maps and tables alongside the text — in real time. Click any highlighted reference in the text to jump to the corresponding chart.</p>
+  <p class="section-intro pt">Faça qualquer pergunta sobre dados de segurança alimentar e nutrição. A IA gera a consulta, recupera os resultados e renderiza gráficos, mapas e tabelas ao lado do texto. Clique em qualquer referência destacada para ir ao gráfico correspondente.</p>
+
+  <div class="demo-wrapper">
+    <div class="demo-bar">
+      <div class="demo-dot" style="background:#f85149"></div>
+      <div class="demo-dot" style="background:#d29922;margin-left:4px"></div>
+      <div class="demo-dot" style="background:#3fb950;margin-left:4px"></div>
+      <span class="demo-url">snisan.mz/chat</span>
+    </div>
+    <iframe class="demo-iframe" src="setsan-chat.html" title="SNISAN Frontend Demo"></iframe>
+  </div>
+
+  <div style="margin-top:28px;" class="four-col">
+    <div class="card g">
+      <div class="card-icon">💬</div>
+      <h3 class="en">Natural language</h3><h3 class="pt">Linguagem natural</h3>
+      <p class="en">Ask in English or Portuguese. No SQL or technical knowledge required.</p>
+      <p class="pt">Pergunte em inglês ou português. Sem necessidade de SQL ou conhecimentos técnicos.</p>
+    </div>
+    <div class="card b">
+      <div class="card-icon">🗺</div>
+      <h3 class="en">Auto-visualisation</h3><h3 class="pt">Visualização automática</h3>
+      <p class="en">The AI selects the most appropriate chart type for each question automatically.</p>
+      <p class="pt">A IA selecciona automaticamente o tipo de gráfico mais adequado para cada pergunta.</p>
+    </div>
+    <div class="card a">
+      <div class="card-icon">🔗</div>
+      <h3 class="en">Linked references</h3><h3 class="pt">Referências ligadas</h3>
+      <p class="en">Click any data reference in the text to scroll to the corresponding chart.</p>
+      <p class="pt">Clique em qualquer referência de dados no texto para ir ao gráfico correspondente.</p>
+    </div>
+    <div class="card r">
+      <div class="card-icon">📊</div>
+      <h3 class="en">Split panel</h3><h3 class="pt">Painel dividido</h3>
+      <p class="en">Text and visualisations scroll independently. Analysis and evidence side by side.</p>
+      <p class="pt">Texto e visualizações com scroll independente. Análise e evidência lado a lado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BACKEND DEMO -->
+<section id="backend" class="alt">
+  <div class="section-label red-lbl en">06 · Admin Panel Demo</div>
+  <div class="section-label red-lbl pt">06 · Demo Painel Admin</div>
+  <h2 class="en">SETSAN <em>in control</em></h2>
+  <h2 class="pt">O SETSAN <em>no controlo</em></h2>
+  <p class="section-intro en">The administration panel gives SETSAN full control over published views, dataset ingestion, user access and audit logs — without any technical dependency on the platform operator.</p>
+  <p class="section-intro pt">O painel de administração dá ao SETSAN controlo total sobre vistas publicadas, ingestão de datasets, acesso de utilizadores e registos de auditoria — sem qualquer dependência técnica do operador da plataforma.</p>
+
+  <div class="demo-wrapper">
+    <div class="demo-bar">
+      <div class="demo-dot" style="background:#f85149"></div>
+      <div class="demo-dot" style="background:#d29922;margin-left:4px"></div>
+      <div class="demo-dot" style="background:#3fb950;margin-left:4px"></div>
+      <span class="demo-url">snisan.mz/admin</span>
+    </div>
+    <iframe class="demo-iframe" src="setsan-admin.html" title="SNISAN Admin Panel Demo"></iframe>
+  </div>
+
+  <div style="margin-top:28px;" class="three-col">
+    <div class="card g">
+      <div class="card-icon">🎛</div>
+      <h3 class="en">View builder</h3><h3 class="pt">Construtor de vistas</h3>
+      <p class="en">Define what appears on each page of the frontend. Choose indicator, chart type, spatial level and access tier. Live preview updates in real time.</p>
+      <p class="pt">Define o que aparece em cada página do frontend. Escolha indicador, tipo de gráfico, nível espacial e nível de acesso. Pré-visualização em tempo real.</p>
+    </div>
+    <div class="card r">
+      <div class="card-icon">📂</div>
+      <h3 class="en">Dataset ingestion</h3><h3 class="pt">Ingestão de datasets</h3>
+      <p class="en">Upload Excel or PDF. AI extracts and maps columns to indicators automatically. Preview, validate, publish — no technical staff required.</p>
+      <p class="pt">Carregue Excel ou PDF. A IA extrai e mapeia colunas para indicadores automaticamente. Pré-visualize, valide, publique — sem pessoal técnico necessário.</p>
+    </div>
+    <div class="card b">
+      <div class="card-icon">🔍</div>
+      <h3 class="en">Full audit trail</h3><h3 class="pt">Registo de auditoria completo</h3>
+      <p class="en">Every access logged by user, organisation, action and data queried. SETSAN can audit who has accessed their data at any time.</p>
+      <p class="pt">Cada acesso registado por utilizador, organização, acção e dados consultados. O SETSAN pode auditar quem acedeu aos seus dados a qualquer momento.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PARTNERS -->
+<section id="partners" class="white">
+  <div class="section-label en">07 · Target Partners</div>
+  <div class="section-label pt">07 · Parceiros Alvo</div>
+  <h2 class="en">The ecosystem <em>already exists</em></h2>
+  <h2 class="pt">O ecossistema <em>já existe</em></h2>
+  <p class="section-intro en">Mozambique has an active community of UN agencies, bilateral organisations and international NGOs with operational nutrition programmes — and the budget to pay for tools that save analyst time and improve evidence quality.</p>
+  <p class="section-intro pt">Moçambique tem uma comunidade activa de agências da ONU, organizações bilaterais e ONGs internacionais com programas operacionais de nutrição — e orçamento para pagar por ferramentas que poupam tempo e melhoram a qualidade da evidência.</p>
+  <div class="partners">
+    <div class="partner-chip">🌍 WFP Mozambique</div>
+    <div class="partner-chip">🌾 FAO Maputo</div>
+    <div class="partner-chip">👶 UNICEF Mozambique</div>
+    <div class="partner-chip">💰 IFAD</div>
+    <div class="partner-chip">🇩🇪 GIZ Moçambique</div>
+    <div class="partner-chip">🏥 Concern Worldwide</div>
+    <div class="partner-chip">+ International NGOs</div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="alt">
+  <div class="section-label en">08 · Contact</div>
+  <div class="section-label pt">08 · Contacto</div>
+  <div class="contact-box">
+    <div style="flex:1">
+      <h3 class="en">Interested in <em>SNISAN?</em></h3>
+      <h3 class="pt">Interessado no <em>SNISAN?</em></h3>
+      <p class="en">We are currently in the concept validation phase and seeking initial institutional partners. If your organisation works on food security or nutrition in Mozambique, we would welcome a conversation.</p>
+      <p class="pt">Encontramo-nos actualmente na fase de validação de conceito e à procura de parceiros institucionais iniciais. Se a sua organização trabalha em segurança alimentar ou nutrição em Moçambique, gostaríamos de conversar.</p>
+      <div class="contact-info">
+        <div class="contact-row">
+          <span class="lbl">Email</span>
+          <span class="val">contact@snisan.mz</span>
+        </div>
+        <div class="contact-row">
+          <span class="lbl en">Based</span>
+          <span class="lbl pt">Base</span>
+          <span class="val en">Madrid, Spain · Operating in Mozambique since 1999</span>
+          <span class="val pt">Madrid, Espanha · A operar em Moçambique desde 1999</span>
+        </div>
+      </div>
+    </div>
+    <div style="flex-shrink:0;text-align:center;">
+      <div class="logo-display">SN<span class="hi">I</span>S<span class="hi">A</span>N</div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:10px;letter-spacing:0.1em;text-transform:uppercase;font-family:var(--mono);">
+        <span class="en">Mozambique · 2025</span>
+        <span class="pt">Moçambique · 2025</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>SN<span style="color:var(--red)">I</span>S<span style="color:var(--red)">A</span>N · Mozambique Food & Nutrition Security Platform · 2025</p>
+  <p class="en" style="color:var(--muted)">Concept prototype · Built with Claude AI</p>
+  <p class="pt" style="color:var(--muted)">Protótipo de conceito · Construído com Claude AI</p>
+</footer>
+
+<script>
+  function setLang(lang) {
+    document.body.setAttribute('data-lang', lang);
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent.trim().toLowerCase() === lang);
+    });
+  }
+</script>
+</body>
+</html>
